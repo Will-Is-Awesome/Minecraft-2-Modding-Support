@@ -1,0 +1,35 @@
+{
+  "blocks": {
+    "marble": {
+      "name": "Marble",
+      "texture": "#e8e4dc",
+      "hardness": 1.5,
+      "tool": "pickaxe",
+      "tier": 1,
+      "sound": "stone"
+    },
+    "marble_bricks": {
+      "name": "Marble Bricks",
+      "textures": { "all": "#d9d3c7", "top": "#ece8e0" },
+      "hardness": 2,
+      "tool": "pickaxe",
+      "tier": 1
+    }
+  },
+  "items": {
+    "cheese": {
+      "name": "Cheese Wheel",
+      "texture": "#f2c94c",
+      "food": 6,
+      "saturation": 7.2
+    }
+  },
+  "recipes": [
+    { "output": ["example_content:marble", 4], "inputs": [["STONE", 2], ["SAND", 2]] },
+    { "output": ["example_content:marble_bricks", 4], "inputs": [["example_content:marble", 4]] },
+    { "output": ["example_content:cheese", 1], "inputs": [["APPLE", 2], ["COAL", 1]] }
+  ],
+  "ores": [
+    { "block": "example_content:marble", "veinsPerChunk": 2, "minY": 20, "maxY": 60, "size": 12 }
+  ]
+}

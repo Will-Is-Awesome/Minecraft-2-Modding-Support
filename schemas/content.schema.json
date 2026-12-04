@@ -1,0 +1,77 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "content.schema.json",
+  "title": "Block Haven mod content (content.json), mod API 1.0",
+  "type": "object",
+  "properties": {
+    "blocks": { "type": "object", "propertyNames": { "$ref": "#/$defs/key" }, "additionalProperties": { "$ref": "#/$defs/block" } },
+    "items": { "type": "object", "propertyNames": { "$ref": "#/$defs/key" }, "additionalProperties": { "$ref": "#/$defs/item" } },
+    "recipes": { "type": "array", "items": { "$ref": "#/$defs/recipe" } },
+    "ores": { "type": "array", "items": { "$ref": "#/$defs/ore" } }
+  },
+  "$defs": {
+    "key": { "type": "string", "pattern": "^[a-z][a-z0-9_]{0,63}$" },
+    "ref": { "type": "string", "description": "Vanilla name (\"STONE\", \"COAL\") or \"modid:key\"" },
+    "texture": { "type": "string", "description": "\"#rrggbb\" or a path to a 32x32 PNG inside the mod" },
+    "block": {
+      "type": "object",
+      "properties": {
+        "name": { "type": "string" },
+        "texture": { "$ref": "#/$defs/texture" },
+        "textures": { "type": "object", "properties": { "all": { "$ref": "#/$defs/texture" }, "top": { "$ref": "#/$defs/texture" }, "side": { "$ref": "#/$defs/texture" }, "bottom": { "$ref": "#/$defs/texture" } }, "additionalProperties": false },
+        "shape": { "enum": ["cube", "cross"] },
+        "hardness": { "type": "number", "description": "Seconds-ish to mine by hand; -1 = unbreakable" },
+        "tool": { "enum": ["pickaxe", "axe", "shovel", "sword", null] },
+        "tier": { "type": "integer", "minimum": 0, "maximum": 3, "description": "Tool tier needed to get drops: 1 wood, 2 stone, 3 skyglass" },
+        "light": { "type": "integer", "minimum": 0, "maximum": 15 },
+        "transparent": { "type": "boolean" },
+        "solid": { "type": "boolean" },
+        "gravity": { "type": "boolean" },
+        "sound": { "enum": ["stone", "dirt", "grass", "sand", "wood", "glass", "snow"] },
+        "drops": { "oneOf": [{ "type": "null" }, { "$ref": "#/$defs/ref" }, { "type": "array", "items": { "type": "array", "prefixItems": [{ "$ref": "#/$defs/ref" }, { "type": "integer" }] } }] },
+        "creative": { "type": "boolean" }
+      }
+    },
+    "item": {
+      "type": "object",
+      "properties": {
+        "name": { "type": "string" },
+        "texture": { "$ref": "#/$defs/texture" },
+        "stack": { "type": "integer", "minimum": 1, "maximum": 64 },
+        "food": { "type": "number" },
+        "saturation": { "type": "number" },
+        "tool": {
+          "type": "object",
+          "required": ["type"],
+          "properties": {
+            "type": { "enum": ["pickaxe", "axe", "shovel", "sword"] },
+            "tier": { "type": "integer", "minimum": 1, "maximum": 3 },
+            "speed": { "type": "number" },
+            "durability": { "type": "integer" },
+            "damage": { "type": "number" }
+          }
+        },
+        "creative": { "type": "boolean" }
+      }
+    },
+    "recipe": {
+      "type": "object",
+      "required": ["output", "inputs"],
+      "properties": {
+        "output": { "type": "array", "prefixItems": [{ "$ref": "#/$defs/ref" }, { "type": "integer", "minimum": 1 }] },
+        "inputs": { "type": "array", "minItems": 1, "items": { "type": "array", "prefixItems": [{ "oneOf": [{ "$ref": "#/$defs/ref" }, { "type": "array", "items": { "$ref": "#/$defs/ref" } }] }, { "type": "integer", "minimum": 1 }] } }
+      }
+    },
+    "ore": {
+      "type": "object",
+      "required": ["block"],
+      "properties": {
+        "block": { "$ref": "#/$defs/ref" },
+        "veinsPerChunk": { "type": "integer", "minimum": 0, "maximum": 64 },
+        "minY": { "type": "integer", "minimum": 1, "maximum": 127 },
+        "maxY": { "type": "integer", "minimum": 1, "maximum": 127 },
+        "size": { "type": "integer", "minimum": 1, "maximum": 32 }
+      }
+    }
+  }
+}
