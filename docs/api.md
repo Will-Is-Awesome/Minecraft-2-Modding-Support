@@ -1,6 +1,6 @@
-# Mod API 1.0
+# Mod API 1.1
 
-Available in game **2.2.0+**. A mod adds things with `content.json`, with code in `main.js`, or with both. Everything below can be done from either, except events, which need code.
+Mod API 1.0 is available in game **2.2.0+**. Version 1.1, in game **2.3.0+**, adds the running world and player, item use, chunk generation, UI, per-world storage and lookups ([below](#mod-api-11-the-running-game)). A mod that uses 1.1 should declare `"modApi": "^1.1.0"` and `"gameVersions": ">=2.3.0"`. A mod adds things with `content.json`, with code in `main.js`, or with both. Everything below can be done from either, except events, which need code.
 
 ## Names and ids
 
@@ -99,7 +99,7 @@ The module is loaded with `import()` from the mod's folder, so it can import its
 
 | Member | Description |
 | --- | --- |
-| `api.apiVersion` | `"1.0.0"` |
+| `api.apiVersion` | `"1.1.0"` (`"1.0.0"` in game 2.2) |
 | `api.mod` | `{ id, name, version }` of your mod |
 | `api.host` | `{ playerName, gameVersion }` when started by the launcher, else `null` |
 | `api.log(...)`, `api.warn(...)` | Console output, prefixed with your mod id |
@@ -122,8 +122,104 @@ Names that point to things registered later in the same mod (for example a block
 | `tick` | `{ dt }` | Every frame while playing (not paused); `dt` in seconds |
 | `blockBroken` | `{ x, y, z, id }` | The player broke a block |
 | `blockPlaced` | `{ x, y, z, id }` | The player placed a block |
+| `useItem` *(1.1)* | `{ item, count, hit, preventDefault }` | The player pressed right-click. `item` is the held id or `null`; `hit` is `{ x, y, z, id, normal }` for the block looked at, or `null`. Call `preventDefault()` to stop the normal place/eat for this click |
+| `chunkGenerated` *(1.1)* | see [World generation](#world-generation-11) | A new chunk is being decorated |
 
 A handler that throws is disabled, and an error is logged.
+
+## Mod API 1.1: the running game
+
+These need a loaded world: call them from `ready` or any later event. Before that they throw an error saying so. Positions are block coordinates (decimals are rounded down). Anywhere a block or item is wanted you can pass a number, a vanilla name or `"mod:key"`.
+
+### `api.world`
+
+| Member | Description |
+| --- | --- |
+| `getBlock(x, y, z)` | Block id (0 = air; also 0 in chunks that are not loaded) |
+| `isLoaded(x, z)` | Whether the chunk holding this column is loaded |
+| `setBlock(x, y, z, block)` | Set a block; saved with the world. Returns `true` if it changed |
+| `breakBlock(x, y, z, { drops = true })` | Break like the player: particles, sound and drops |
+| `dropItem(x, y, z, item, count)` | Drop an item stack into the world |
+| `topY(x, z)` | Height of the highest solid block |
+| `biome(x, z)` | `ocean`, `plains`, `forest`, `birch_forest`, `taiga`, `tundra`, `desert`, `badlands` or `mountains` |
+| `light(x, y, z)` | Light level 0–15 |
+| `getTime()`, `setTime(t)`, `isNight()` | Time of day 0–1: 0 sunrise (6:00), 0.25 noon, 0.5 sunset, 0.75 midnight |
+| `seed` | The world seed |
+| `nameOf(id)` | `"STONE"`, `"mod:key"` or `null` |
+
+### `api.player`
+
+| Member | Description |
+| --- | --- |
+| `position()`, `eye()`, `look()` | Feet position, eye position, unit look vector |
+| `teleport(x, y, z)` | Move the player (feet position); velocity and fall damage are reset |
+| `raycast(reach = 5)` | Block looked at within `reach` (max 64): `{ x, y, z, id, normal }` or `null` |
+| `stats()` | `{ health, hunger, saturation, air, mode, onGround, sneaking, velocity }` |
+| `heal(n)`, `feed(food, saturation)`, `damage(n)` | Change health and hunger |
+| `heldItem()` | `{ id, count, slot }` of the selected hotbar stack, or `null` |
+| `count(item)` | How many the player carries |
+| `give(item, n)` | Add to the inventory; what doesn't fit is dropped |
+| `take(item, n)` | Remove if the player has enough; returns `true` if taken (always in creative) |
+| `wearTool(n)` | Wear the held tool by `n` uses (survival only) |
+
+### `api.blocks` and `api.items` lookups
+
+| Member | Description |
+| --- | --- |
+| `api.blocks.info(block)` | `{ id, key, name, shape, hardness, tool, tier, light, solid, transparent, color }` (`color` is the average `[r, g, b]` of its top texture) |
+| `api.blocks.drops(block)` | `[[id, count], ...]` it drops when mined |
+| `api.items.info(item)` | `{ id, key, name, stack, food, tool, isBlock }`; `tool` is `{ type, tier, speed, durability, damage }` or `null` |
+
+### `api.ui` and `api.storage`
+
+| Member | Description |
+| --- | --- |
+| `api.ui.toast(text)` | Short message above the hotbar |
+| `api.ui.sound(name, [x, y, z]?)` | `place`, `break`, `swing`, `hit`, `eat`, `burp`, `splash`, `thunder` or `hurt` |
+| `api.storage.get(key, fallback)`, `api.storage.set(key, value)` | Small JSON values kept per world and per mod (in local storage) |
+
+### World generation (1.1)
+
+`chunkGenerated` fires once for each new chunk, after trees and plants, before it is lit. Its payload is limited to that chunk:
+
+| Member | Description |
+| --- | --- |
+| `cx`, `cz`, `x0`, `z0` | Chunk coordinates and its first block's world x/z |
+| `getBlock(x, y, z)` | World coordinates; air outside the chunk |
+| `setBlock(x, y, z, block)` | Only inside the chunk, never at y 0, never over the player's own edits |
+| `topY(x, z)`, `biome(x, z)` | As in `api.world` |
+| `random(x, y, z, salt)` | A number in [0, 1) fixed by position, salt and world seed |
+
+Generated chunks are not saved: only player edits are. A chunk is generated again each time it loads, so a hook must place exactly the same blocks every time. Use `random`, never `Math.random`.
+
+```js
+api.events.on('chunkGenerated', (c) => {
+  if (c.random(c.cx, 0, c.cz, 1) > 0.3) return; // about a third of chunks
+  const x = c.x0 + 8, z = c.z0 + 8, y = c.topY(x, z);
+  if (c.getBlock(x, y, z) === api.id('GRASS')) c.setBlock(x, y + 1, z, 'my_mod:rare_flower');
+});
+```
+
+### Example: a right-click item
+
+```js
+export default function init(api) {
+  const SCROLL = api.id('my_mod:home_scroll');
+  api.events.on('useItem', (e) => {
+    if (e.item !== SCROLL) return;
+    e.preventDefault();
+    const home = api.storage.get('home');
+    if (api.player.stats().sneaking || !home) {
+      api.storage.set('home', api.player.position());
+      api.ui.toast('Home set');
+    } else if (api.player.take(SCROLL, 1)) {
+      api.player.teleport(...home);
+    }
+  });
+}
+```
+
+For bigger examples, see the 16 mods in [Blockhaven-Mods](https://github.com/Will-Is-Awesome/Blockhaven-Mods).
 
 ## Vanilla names
 

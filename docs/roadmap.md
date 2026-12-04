@@ -7,9 +7,16 @@
 - Game: content.json blocks, items, food, tools, recipes and ore generation; JavaScript entrypoints; events; stable ids
 - `bhmod` init / validate / pack, templates and schemas
 
+## Done (mod API 1.1, game 2.3.0)
+
+- World and player access (blocks, time, biome, light, teleport, health, inventory, held tool)
+- `useItem` and `chunkGenerated` events; per-world mod storage; toasts and sounds
+- Block and item lookups (`info`, `drops`)
+
 ## Next
 
-- **Mod API 1.1**: custom item sprites with transparency from colours, sounds, biome and tree hooks, creature (mob) definitions, more events (player damage, item use, chunk generated)
+- **Mod API 1.2**: creature (mob) definitions, a player-damage event, custom sounds, tree hooks, block entities (per-block data without storage bookkeeping)
+- **Modpacks in the launcher**: install a pack zip from Blockhaven-Modpacks as a profile
 - **In-game mod list** with details and error reasons
 - **Mod browser** in the launcher: a mod index (a JSON file like the version manifest) with search, install and update
 - **Hot reload** for folder mods while developing (`bhmod dev`)
