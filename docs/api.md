@@ -76,7 +76,7 @@ Veins are placed in stone when chunks generate, after the vanilla ores.
 | --- | --- | --- |
 | `block` | | The ore block |
 | `veinsPerChunk` | `4` | 0–64 (coal is 16, skyglass 4) |
-| `minY` / `maxY` | `4` / `64` | Height range (sea level is 48; the world is 128 tall) |
+| `minY` / `maxY` | `4` / `64` | Height range; every ore block stays inside it (sea level is 48; the world is 128 tall) |
 | `size` | `5` | Blocks per vein, 1–32 |
 
 Ores only appear in chunks generated after the mod is installed.
@@ -93,7 +93,7 @@ export default function init(api) {
 }
 ```
 
-The module is loaded with `import()` from the mod's folder, so it can import its own other files with relative paths. `init` may be `async`. It runs **before** the world loads. If `init` throws, that mod is marked as failed and the others still load.
+The module is loaded with `import()` from the mod's folder, so it can import its own other files with relative paths. `init` may be `async`. It runs **before** the world loads. If `init` throws, that mod is marked as failed, everything it had registered is removed again, and the others still load.
 
 ### `api`
 

@@ -1,0 +1,92 @@
+{
+  "blocks": {
+    "berry_bush": {
+      "name": "Berry Bush",
+      "shape": "cross",
+      "texture": "#3f7f3a",
+      "drops": [
+        [
+          "snack_pack:berries",
+          2
+        ]
+      ]
+    }
+  },
+  "items": {
+    "berries": {
+      "name": "Berries",
+      "texture": "#8e2b5a",
+      "food": 1,
+      "saturation": 0.6
+    },
+    "cookie": {
+      "name": "Cookie",
+      "texture": "#b97a3a",
+      "food": 2,
+      "stack": 16
+    },
+    "berry_pie": {
+      "name": "Berry Pie",
+      "texture": "#7a3050",
+      "food": 8,
+      "saturation": 10
+    }
+  },
+  "recipes": [
+    {
+      "output": [
+        "snack_pack:berry_bush",
+        1
+      ],
+      "inputs": [
+        [
+          [
+            "FLOWER_RED",
+            "FLOWER_YELLOW"
+          ],
+          1
+        ],
+        [
+          "TALL_GRASS",
+          1
+        ]
+      ]
+    },
+    {
+      "output": [
+        "snack_pack:cookie",
+        4
+      ],
+      "inputs": [
+        [
+          "snack_pack:berries",
+          1
+        ],
+        [
+          "PLANKS",
+          1
+        ]
+      ]
+    },
+    {
+      "output": [
+        "snack_pack:berry_pie",
+        1
+      ],
+      "inputs": [
+        [
+          "snack_pack:berries",
+          3
+        ],
+        [
+          "APPLE",
+          1
+        ],
+        [
+          "COAL",
+          1
+        ]
+      ]
+    }
+  ]
+}

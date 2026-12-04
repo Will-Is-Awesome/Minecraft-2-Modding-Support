@@ -1,0 +1,16 @@
+{
+  "schemaVersion": 1,
+  "id": "gem_ores",
+  "name": "Gem Ores",
+  "version": "1.0.0",
+  "description": "Test mod: PNG textures, ore generation and a tiered drop. Other mods build on it.",
+  "authors": [
+    "Block Haven Team"
+  ],
+  "license": "MIT",
+  "gameVersions": ">=2.2.0",
+  "modApi": "^1.0.0",
+  "entrypoints": {
+    "content": "content.json"
+  }
+}

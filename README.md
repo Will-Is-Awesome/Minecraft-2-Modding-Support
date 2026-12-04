@@ -38,7 +38,9 @@ bin/bhmod.js        CLI: init / validate / pack
 lib/                validation and packing (manifest rules match the launcher's)
 schemas/            JSON Schemas for blockhaven.mod.json and content.json (editor autocomplete)
 templates/          content-mod (JSON only) and scripted-mod (JSON + JS + PNG textures)
+examples/           small test mods covering every API feature, plus broken-on-purpose ones
+scripts/            test-in-game.mjs: runs the examples in the real game via the launcher
 docs/               the format and API docs
 ```
 
-Run the tests with `npm test`.
+Run the tests with `npm test`. To check the examples in the real game, run `npm run test:game` (see [examples/README.md](examples/README.md)).

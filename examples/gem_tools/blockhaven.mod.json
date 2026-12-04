@@ -1,0 +1,19 @@
+{
+  "schemaVersion": 1,
+  "id": "gem_tools",
+  "name": "Gem Tools",
+  "version": "1.0.0",
+  "description": "Test mod: tools made from Gem Ores items. Requires Gem Ores (dependency and load order).",
+  "authors": [
+    "Block Haven Team"
+  ],
+  "license": "MIT",
+  "gameVersions": ">=2.2.0",
+  "modApi": "^1.0.0",
+  "dependencies": {
+    "gem_ores": "^1.0.0"
+  },
+  "entrypoints": {
+    "content": "content.json"
+  }
+}

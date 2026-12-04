@@ -4,13 +4,19 @@
   "description": "Specs, templates and the bhmod command-line tool for making Minecraft 2 \"Block Haven\" mods.",
   "private": true,
   "license": "MIT",
-  "bin": { "bhmod": "bin/bhmod.js" },
+  "bin": {
+    "bhmod": "bin/bhmod.js"
+  },
   "scripts": {
     "test": "node --test test/*.test.js",
-    "bhmod": "node bin/bhmod.js"
+    "bhmod": "node bin/bhmod.js",
+    "test:game": "node scripts/test-in-game.mjs"
   },
   "dependencies": {
     "adm-zip": "^0.5.16",
     "semver": "^7.6.3"
+  },
+  "devDependencies": {
+    "playwright-core": "^1.63.0"
   }
 }

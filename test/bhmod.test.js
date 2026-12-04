@@ -18,6 +18,14 @@ test('both templates validate cleanly', () => {
   }
 });
 
+test('all example mods validate', () => {
+  const ex = path.join(__dirname, '..', 'examples');
+  const dirs = fs.readdirSync(ex).flatMap((d) => (d === 'broken' ? fs.readdirSync(path.join(ex, d)).map((b) => path.join(d, b)) : [d]))
+    .filter((d) => fs.existsSync(path.join(ex, d, 'blockhaven.mod.json')));
+  assert.strictEqual(dirs.length, 8);
+  for (const d of dirs) assert.deepStrictEqual(validateMod(path.join(ex, d)).errors, [], d);
+});
+
 test('init renames the mod and its namespaced references', () => {
   const dir = path.join(tmp(), 'Shiny Things');
   const r = initMod(dir, { template: 'scripted-mod' });

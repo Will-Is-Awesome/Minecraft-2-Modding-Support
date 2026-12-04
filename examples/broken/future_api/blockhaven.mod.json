@@ -1,0 +1,16 @@
+{
+  "schemaVersion": 1,
+  "id": "future_api",
+  "name": "Future API",
+  "version": "1.0.0",
+  "description": "Broken on purpose: needs mod API 2.x. The launcher should report it as incompatible.",
+  "authors": [
+    "Block Haven Team"
+  ],
+  "license": "MIT",
+  "gameVersions": ">=2.2.0",
+  "modApi": "^2.0.0",
+  "entrypoints": {
+    "content": "content.json"
+  }
+}
