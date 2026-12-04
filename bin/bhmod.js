@@ -3,6 +3,7 @@
 // bhmod: create, check and package Block Haven mods.
 const path = require('path');
 const { validateMod, packMod, initMod } = require('../lib/project');
+const { publish, writeIndex } = require('../lib/repository');
 
 const HELP = `bhmod - tools for Block Haven mods
 
@@ -10,6 +11,10 @@ Usage:
   bhmod init <folder> [--id my_mod] [--name "My Mod"] [--template content-mod|scripted-mod]
   bhmod validate [folder]          check blockhaven.mod.json, content.json and files
   bhmod pack [folder] [--out dir]  validate, then build <id>-<version>.bhmod (default: <folder>/dist)
+  bhmod publish <file...> --repo <dir> [--name "Repo name"]
+                                   add built .bhmod/.zip files to a content repository and update its index.json
+  bhmod index --repo <dir> [--name "Repo name"]
+                                   rebuild a content repository's index.json
 
 Install a packed mod with the launcher (Mods > + Add mods), or put a mod folder
 straight into an installation's mods folder while developing.`;
@@ -45,6 +50,17 @@ function main(argv) {
       printResult(r);
       if (r.errors.length) { console.log(`${r.errors.length} error(s).`); return 1; }
       console.log(`OK: ${r.manifest.name} ${r.manifest.version}${r.warnings.length ? ` (${r.warnings.length} warning(s))` : ''}`);
+      return 0;
+    }
+    case 'publish':
+    case 'index': {
+      if (!o.repo) throw new Error(`Usage: bhmod ${cmd} ${cmd === 'publish' ? '<file...> ' : ''}--repo <dir>`);
+      for (const f of cmd === 'publish' ? o._ : []) {
+        const r = publish(o.repo, f);
+        console.log(`  ${r.status === 'published' ? 'published' : 'unchanged'} ${r.kind} ${r.id} ${r.version}`);
+      }
+      const idx = writeIndex(o.repo, { name: o.name });
+      console.log(`Index: ${idx.mods.length} mod(s), ${idx.modpacks.length} modpack(s) in ${path.join(o.repo, 'index.json')}`);
       return 0;
     }
     case 'pack': {

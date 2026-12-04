@@ -44,3 +44,5 @@ docs/               the format and API docs
 ```
 
 Run the tests with `npm test`. To check the examples in the real game, run `npm run test:game` (see [examples/README.md](examples/README.md)).
+
+Publish mods for the launcher's Browse page with `bhmod publish`: see [docs/content-index.md](docs/content-index.md).
