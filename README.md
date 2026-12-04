@@ -10,7 +10,7 @@ How the pieces fit together:
 | Launcher | `Minecraft-2-Launcher` | Installs mods per installation, checks compatibility and dependencies, and decides load order |
 | This repo | `Minecraft-2-Modding-Support` | Spec, docs, templates and tools for mod authors |
 
-Mods work in game **2.2.0 and later** (mod API **1.0**).
+Mods work in game **2.2.0 and later** (mod API **1.0**). Game **2.3.0** adds mod API **1.1** (world, player, item use and world generation).
 
 ## Quick start
 
@@ -44,3 +44,5 @@ docs/               the format and API docs
 ```
 
 Run the tests with `npm test`. To check the examples in the real game, run `npm run test:game` (see [examples/README.md](examples/README.md)).
+
+Publish mods for the launcher's Browse page with `bhmod publish`: see [docs/content-index.md](docs/content-index.md).
