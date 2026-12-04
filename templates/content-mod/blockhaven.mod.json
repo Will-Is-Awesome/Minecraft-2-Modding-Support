@@ -1,0 +1,14 @@
+{
+  "schemaVersion": 1,
+  "id": "example_content",
+  "name": "Example Content Mod",
+  "version": "1.0.0",
+  "description": "Adds a marble block, a cheese wheel food item and two recipes. No code, just JSON.",
+  "authors": ["Your Name"],
+  "license": "MIT",
+  "gameVersions": ">=2.2.0",
+  "modApi": "^1.0.0",
+  "entrypoints": {
+    "content": "content.json"
+  }
+}

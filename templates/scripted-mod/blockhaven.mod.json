@@ -1,0 +1,15 @@
+{
+  "schemaVersion": 1,
+  "id": "ruby_rush",
+  "name": "Ruby Rush",
+  "version": "1.0.0",
+  "description": "Ruby ore, rubies, a ruby pickaxe and a glowing ruby lamp. Shows content.json and a script together.",
+  "authors": ["Your Name"],
+  "license": "MIT",
+  "gameVersions": ">=2.2.0",
+  "modApi": "^1.0.0",
+  "entrypoints": {
+    "content": "content.json",
+    "main": "main.js"
+  }
+}

@@ -1,0 +1,27 @@
+{
+  "blocks": {
+    "sapphire_ore": {
+      "name": "Sapphire Ore",
+      "texture": "textures/sapphire_ore.png",
+      "hardness": 3,
+      "tool": "pickaxe",
+      "tier": 2,
+      "drops": "gem_ores:sapphire"
+    }
+  },
+  "items": {
+    "sapphire": {
+      "name": "Sapphire",
+      "texture": "textures/sapphire.png"
+    }
+  },
+  "ores": [
+    {
+      "block": "gem_ores:sapphire_ore",
+      "veinsPerChunk": 8,
+      "minY": 5,
+      "maxY": 60,
+      "size": 5
+    }
+  ]
+}

@@ -1,0 +1,16 @@
+{
+  "schemaVersion": 1,
+  "id": "crash_on_load",
+  "name": "Crash On Load",
+  "version": "1.0.0",
+  "description": "Broken on purpose: throws during init. The game should skip it and load the other mods.",
+  "authors": [
+    "Block Haven Team"
+  ],
+  "license": "MIT",
+  "gameVersions": ">=2.2.0",
+  "modApi": "^1.0.0",
+  "entrypoints": {
+    "main": "main.js"
+  }
+}

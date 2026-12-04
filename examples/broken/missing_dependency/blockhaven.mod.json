@@ -1,0 +1,19 @@
+{
+  "schemaVersion": 1,
+  "id": "missing_dependency",
+  "name": "Missing Dependency",
+  "version": "1.0.0",
+  "description": "Broken on purpose: requires a mod that does not exist. The launcher should refuse to start with it enabled.",
+  "authors": [
+    "Block Haven Team"
+  ],
+  "license": "MIT",
+  "gameVersions": ">=2.2.0",
+  "modApi": "^1.0.0",
+  "dependencies": {
+    "not_a_real_mod": "^1.0.0"
+  },
+  "entrypoints": {
+    "content": "content.json"
+  }
+}

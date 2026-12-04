@@ -1,0 +1,60 @@
+{
+  "items": {
+    "sapphire_pickaxe": {
+      "name": "Sapphire Pickaxe",
+      "texture": "textures/pickaxe.png",
+      "tool": {
+        "type": "pickaxe",
+        "tier": 3,
+        "speed": 12,
+        "durability": 1200,
+        "damage": 4
+      }
+    },
+    "sapphire_sword": {
+      "name": "Sapphire Sword",
+      "texture": "#3c78ff",
+      "tool": {
+        "type": "sword",
+        "tier": 3,
+        "speed": 1,
+        "durability": 1200,
+        "damage": 8
+      }
+    }
+  },
+  "recipes": [
+    {
+      "output": [
+        "gem_tools:sapphire_pickaxe",
+        1
+      ],
+      "inputs": [
+        [
+          "gem_ores:sapphire",
+          3
+        ],
+        [
+          "STICK",
+          2
+        ]
+      ]
+    },
+    {
+      "output": [
+        "gem_tools:sapphire_sword",
+        1
+      ],
+      "inputs": [
+        [
+          "gem_ores:sapphire",
+          2
+        ],
+        [
+          "STICK",
+          1
+        ]
+      ]
+    }
+  ]
+}

@@ -1,0 +1,38 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "blockhaven.mod.schema.json",
+  "title": "Block Haven mod manifest (blockhaven.mod.json)",
+  "type": "object",
+  "required": ["schemaVersion", "id", "name", "version"],
+  "properties": {
+    "schemaVersion": { "const": 1 },
+    "id": { "type": "string", "pattern": "^[a-z][a-z0-9_]{1,63}$", "not": { "enum": ["blockhaven", "core", "minecraft2", "launcher"] }, "description": "Unique, never changes. Prefixes everything the mod adds (id:thing)." },
+    "name": { "type": "string", "minLength": 1 },
+    "version": { "type": "string", "description": "Semantic version, e.g. 1.2.0" },
+    "description": { "type": "string" },
+    "authors": { "type": "array", "items": { "type": "string" } },
+    "license": { "type": "string" },
+    "homepage": { "type": "string" },
+    "gameVersions": { "type": "string", "description": "semver range of game versions, e.g. \">=2.2.0\"" },
+    "modApi": { "type": "string", "description": "semver range of the mod API, e.g. \"^1.0.0\"" },
+    "dependencies": { "$ref": "#/$defs/modRanges", "description": "Mods that must be installed and enabled; they load first." },
+    "optionalDependencies": { "$ref": "#/$defs/modRanges", "description": "Load first when present." },
+    "incompatibilities": { "$ref": "#/$defs/modRanges", "description": "Mods (and versions) this mod cannot run with." },
+    "entrypoints": {
+      "type": "object",
+      "properties": {
+        "content": { "type": "string", "description": "JSON file with blocks, items, recipes and ores." },
+        "main": { "type": "string", "description": "ES module exporting a default (or init) function that receives the mod API." }
+      },
+      "additionalProperties": { "type": "string" }
+    },
+    "environment": { "enum": ["client", "server", "both"], "description": "Reserved for multiplayer." }
+  },
+  "$defs": {
+    "modRanges": {
+      "type": "object",
+      "propertyNames": { "pattern": "^[a-z][a-z0-9_]{1,63}$" },
+      "additionalProperties": { "type": "string" }
+    }
+  }
+}

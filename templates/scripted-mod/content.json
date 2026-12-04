@@ -1,0 +1,18 @@
+{
+  "blocks": {
+    "ruby_ore": {
+      "name": "Ruby Ore",
+      "texture": "textures/ruby_ore.png",
+      "hardness": 3,
+      "tool": "pickaxe",
+      "tier": 2,
+      "drops": "ruby_rush:ruby"
+    }
+  },
+  "items": {
+    "ruby": { "name": "Ruby", "texture": "#d23c50" }
+  },
+  "ores": [
+    { "block": "ruby_rush:ruby_ore", "veinsPerChunk": 3, "minY": 4, "maxY": 40, "size": 4 }
+  ]
+}

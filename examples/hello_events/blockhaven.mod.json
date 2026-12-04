@@ -1,0 +1,19 @@
+{
+  "schemaVersion": 1,
+  "id": "hello_events",
+  "name": "Hello Events",
+  "version": "1.0.0",
+  "description": "Test mod: a script that registers a block, item and recipe from code, uses api.id and listens to every event.",
+  "authors": [
+    "Block Haven Team"
+  ],
+  "license": "MIT",
+  "gameVersions": ">=2.2.0",
+  "modApi": "^1.0.0",
+  "optionalDependencies": {
+    "gem_ores": "^1.0.0"
+  },
+  "entrypoints": {
+    "main": "main.js"
+  }
+}

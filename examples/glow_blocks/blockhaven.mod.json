@@ -1,0 +1,16 @@
+{
+  "schemaVersion": 1,
+  "id": "glow_blocks",
+  "name": "Glow Blocks",
+  "version": "1.0.0",
+  "description": "Test mod: light, transparency, per-face textures, gravity and unbreakable blocks.",
+  "authors": [
+    "Block Haven Team"
+  ],
+  "license": "MIT",
+  "gameVersions": ">=2.2.0",
+  "modApi": "^1.0.0",
+  "entrypoints": {
+    "content": "content.json"
+  }
+}

@@ -1,0 +1,16 @@
+{
+  "schemaVersion": 1,
+  "id": "snack_pack",
+  "name": "Snack Pack",
+  "version": "1.0.0",
+  "description": "Test mod: food items, stack sizes, a plant with a drop list, recipes with alternative inputs.",
+  "authors": [
+    "Block Haven Team"
+  ],
+  "license": "MIT",
+  "gameVersions": ">=2.2.0",
+  "modApi": "^1.0.0",
+  "entrypoints": {
+    "content": "content.json"
+  }
+}
