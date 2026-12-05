@@ -2,6 +2,14 @@
 
 Mod API 1.0 is available in game **2.2.0+**. Version 1.1, in game **2.3.0+**, adds the running world and player, item use, chunk generation, UI, per-world storage and lookups ([below](#mod-api-11-the-running-game)). A mod that uses 1.1 should declare `"modApi": "^1.1.0"` and `"gameVersions": ">=2.3.0"`. Version 1.2, in game **2.4.0+**, raises the limits on blocks, items and textures and adds `api.isBlock(id)` ([below](#mod-api-12-more-room)). A mod adds things with `content.json`, with code in `main.js`, or with both. Everything below can be done from either, except events, which need code.
 
+| Game | Mod API | Declare |
+| --- | --- | --- |
+| 2.2 | 1.0 | `"modApi": "^1.0.0"`, `"gameVersions": ">=2.2.0"` |
+| 2.3 | 1.1 | `"modApi": "^1.1.0"`, `"gameVersions": ">=2.3.0"` |
+| 2.4 | 1.2 | `"modApi": "^1.2.0"`, `"gameVersions": ">=2.4.0"` |
+
+Making a mod for an older game, or one mod that runs on all of them: see [Making mods for older game versions](versions.md).
+
 ## Names and ids
 
 - Things a mod adds are named `<mod id>:<key>`. Keys use `a-z`, `0-9` and `_`.
@@ -239,7 +247,9 @@ Game 2.4.0 stores each block in a world in 16 bits instead of 8, and has a much 
 
 ## Vanilla names
 
-**Blocks:** GRASS, DIRT, STONE, SAND, WATER, LOG, LEAVES, PLANKS, COBBLE, GLASS, SNOW, BRICK, ORE (skyglass ore), BEDROCK, CACTUS, LAMP, GRAVEL, COAL_ORE, BIRCH_LOG, BIRCH_LEAVES, PINE_LOG, PINE_LEAVES, RED_SAND, CLAY_ORANGE, CLAY_CREAM, CLAY_BROWN, ICE, SNOW_BLOCK, TALL_GRASS, FLOWER_RED, FLOWER_YELLOW, DEAD_BUSH, TORCH, and in game 2.4+ WALL_TORCH_E, WALL_TORCH_W, WALL_TORCH_S, WALL_TORCH_N (a torch on the side of a block; they drop TORCH)
+These names are the same in every game version; the only addition so far is the wall torches in 2.4.
+
+**Blocks:** GRASS, DIRT, STONE, SAND, WATER, LOG, LEAVES, PLANKS, COBBLE, GLASS, SNOW, BRICK, ORE (skyglass ore), BEDROCK, CACTUS, LAMP, GRAVEL, COAL_ORE, BIRCH_LOG, BIRCH_LEAVES, PINE_LOG, PINE_LEAVES, RED_SAND, CLAY_ORANGE, CLAY_CREAM, CLAY_BROWN, ICE, SNOW_BLOCK, TALL_GRASS, FLOWER_RED, FLOWER_YELLOW, DEAD_BUSH, TORCH, and in game 2.4+ only WALL_TORCH_E, WALL_TORCH_W, WALL_TORCH_S, WALL_TORCH_N (a torch on the side of a block; they drop TORCH)
 
 **Items:** STICK, COAL, SHARD (skyglass shard), APPLE, MEAT_RAW, MEAT_COOKED, ESSENCE (gloom essence), PICK_WOOD, PICK_STONE, PICK_SKY, AXE_WOOD, AXE_STONE, AXE_SKY, SHOVEL_WOOD, SHOVEL_STONE, SHOVEL_SKY, SWORD_WOOD, SWORD_STONE, SWORD_SKY
 

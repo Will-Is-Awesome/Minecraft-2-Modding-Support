@@ -74,3 +74,27 @@ test('manifest validation matches the launcher rules', () => {
   assert.ok(validateModManifest({ schemaVersion: 1, id: 'launcher', name: 'x', version: '1.0.0' }).length);
   assert.ok(validateModManifest({ schemaVersion: 1, id: 'x_mod', name: 'x', version: '1.0', entrypoints: { main: '/abs.js' } }).length >= 2);
 });
+
+// ---------- mod API versions (docs/versions.md) ----------
+function codeMod(manifest, main) {
+  const dir = tmp();
+  fs.writeFileSync(path.join(dir, 'blockhaven.mod.json'), JSON.stringify({ schemaVersion: 1, id: 'v_mod', name: 'V', version: '1.0.0', entrypoints: { main: 'main.js' }, ...manifest }));
+  fs.writeFileSync(path.join(dir, 'main.js'), main);
+  return validateMod(dir).warnings;
+}
+
+test('warns when code uses a newer API than modApi promises', () => {
+  const w = codeMod({ modApi: '^1.0.0', gameVersions: '>=2.2.0' }, "export default (api) => { api.events.on('useItem', () => {}); api.isBlock(5); };");
+  assert.ok(w.some((x) => /the useItem event \(mod API 1\.1, game 2\.3\.0\+\)/.test(x)), w.join('\n'));
+  assert.ok(w.some((x) => /api\.isBlock \(mod API 1\.2, game 2\.4\.0\+\)/.test(x)), w.join('\n'));
+});
+
+test('no warning when the ranges match, or the code checks first', () => {
+  assert.deepStrictEqual(codeMod({ modApi: '^1.2.0', gameVersions: '>=2.4.0' }, "export default (api) => { api.isBlock(5); api.world.getBlock(0, 0, 0); };"), []);
+  assert.deepStrictEqual(codeMod({ modApi: '^1.0.0', gameVersions: '>=2.2.0' }, "export default (api) => { const isBlock = typeof api.isBlock === 'function' ? api.isBlock : (id) => id < 256; };"), []);
+});
+
+test('warns when gameVersions allows games older than modApi does', () => {
+  const w = codeMod({ modApi: '^1.1.0', gameVersions: '>=2.2.0' }, 'export default () => {};');
+  assert.ok(w.some((x) => /allows game 2\.2\.0, which only has mod API 1\.0/.test(x)), w.join('\n'));
+});
