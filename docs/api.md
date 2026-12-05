@@ -1,13 +1,14 @@
-# Mod API 1.1
+# Mod API 1.2
 
-Mod API 1.0 is available in game **2.2.0+**. Version 1.1, in game **2.3.0+**, adds the running world and player, item use, chunk generation, UI, per-world storage and lookups ([below](#mod-api-11-the-running-game)). A mod that uses 1.1 should declare `"modApi": "^1.1.0"` and `"gameVersions": ">=2.3.0"`. A mod adds things with `content.json`, with code in `main.js`, or with both. Everything below can be done from either, except events, which need code.
+Mod API 1.0 is available in game **2.2.0+**. Version 1.1, in game **2.3.0+**, adds the running world and player, item use, chunk generation, UI, per-world storage and lookups ([below](#mod-api-11-the-running-game)). A mod that uses 1.1 should declare `"modApi": "^1.1.0"` and `"gameVersions": ">=2.3.0"`. Version 1.2, in game **2.4.0+**, raises the limits on blocks, items and textures and adds `api.isBlock(id)` ([below](#mod-api-12-more-room)). A mod adds things with `content.json`, with code in `main.js`, or with both. Everything below can be done from either, except events, which need code.
 
 ## Names and ids
 
 - Things a mod adds are named `<mod id>:<key>`. Keys use `a-z`, `0-9` and `_`.
 - Vanilla things use their plain names (any case): see [Vanilla names](#vanilla-names).
 - The game gives each block and item a numeric id. Ids are remembered per installation, so worlds keep working when you add or remove other mods. Never hard-code numbers; use names, or `api.id(name)` in code.
-- Limits: 192 mod blocks and 144 mod textures per session. Items have no practical limit.
+- Limits, in game 2.4.0+: about 49,000 mod blocks and about 4,000 mod textures per session; items have no practical limit. (Game 2.2–2.3: 192 mod blocks and 144 mod textures.)
+- Block ids are 0–255 and 16384–65535; every other id is an item. To tell them apart in code, use `api.isBlock(id)` (1.2), not `id < 256`.
 
 ## Textures
 
@@ -99,12 +100,13 @@ The module is loaded with `import()` from the mod's folder, so it can import its
 
 | Member | Description |
 | --- | --- |
-| `api.apiVersion` | `"1.1.0"` (`"1.0.0"` in game 2.2) |
+| `api.apiVersion` | `"1.2.0"` (`"1.1.0"` in game 2.3, `"1.0.0"` in game 2.2) |
 | `api.mod` | `{ id, name, version }` of your mod |
 | `api.host` | `{ playerName, gameVersion }` when started by the launcher, else `null` |
 | `api.log(...)`, `api.warn(...)` | Console output, prefixed with your mod id |
 | `api.resolveUrl(path)` | URL of a file in your mod (for `fetch` or `new Image()`) |
 | `api.id(name)` | Numeric id for `"STONE"`, `"COAL"` or `"mod:key"` |
+| `api.isBlock(id)` | `true` if a numeric id is a block, `false` for an item (1.2) |
 | `api.vanilla.blocks`, `api.vanilla.items` | Vanilla name → id tables |
 | `api.blocks.register(key, def)` | Same fields as content.json blocks; returns the id |
 | `api.items.register(key, def)` | Same fields as content.json items; returns the id |
@@ -221,9 +223,23 @@ export default function init(api) {
 
 For bigger examples, see the 16 mods in [Blockhaven-Mods](https://github.com/Will-Is-Awesome/Blockhaven-Mods).
 
+## Mod API 1.2: more room
+
+Game 2.4.0 stores each block in a world in 16 bits instead of 8, and has a much larger texture atlas:
+
+| | Game 2.2–2.3 | Game 2.4+ |
+| --- | --- | --- |
+| Mod blocks | 192 (ids 64–255) | about 49,000 (ids 64–255, then 16384–65535) |
+| Mod items | ids 1024–65535 | ids 1024–16383, then 65536 and up |
+| Mod textures | 144 | about 4,000 (the atlas has 4,096 tiles) |
+
+- Nothing changes for mods that use names. Existing ids keep their meaning, so worlds and saved inventories carry over.
+- Code that checked `id < 256` to spot a block should use `api.isBlock(id)`.
+- To use `api.isBlock`, declare `"modApi": "^1.2.0"` and `"gameVersions": ">=2.4.0"`. Mods asking for `^1.0.0` or `^1.1.0` still load in 2.4.
+
 ## Vanilla names
 
-**Blocks:** GRASS, DIRT, STONE, SAND, WATER, LOG, LEAVES, PLANKS, COBBLE, GLASS, SNOW, BRICK, ORE (skyglass ore), BEDROCK, CACTUS, LAMP, GRAVEL, COAL_ORE, BIRCH_LOG, BIRCH_LEAVES, PINE_LOG, PINE_LEAVES, RED_SAND, CLAY_ORANGE, CLAY_CREAM, CLAY_BROWN, ICE, SNOW_BLOCK, TALL_GRASS, FLOWER_RED, FLOWER_YELLOW, DEAD_BUSH, TORCH
+**Blocks:** GRASS, DIRT, STONE, SAND, WATER, LOG, LEAVES, PLANKS, COBBLE, GLASS, SNOW, BRICK, ORE (skyglass ore), BEDROCK, CACTUS, LAMP, GRAVEL, COAL_ORE, BIRCH_LOG, BIRCH_LEAVES, PINE_LOG, PINE_LEAVES, RED_SAND, CLAY_ORANGE, CLAY_CREAM, CLAY_BROWN, ICE, SNOW_BLOCK, TALL_GRASS, FLOWER_RED, FLOWER_YELLOW, DEAD_BUSH, TORCH, and in game 2.4+ WALL_TORCH_E, WALL_TORCH_W, WALL_TORCH_S, WALL_TORCH_N (a torch on the side of a block; they drop TORCH)
 
 **Items:** STICK, COAL, SHARD (skyglass shard), APPLE, MEAT_RAW, MEAT_COOKED, ESSENCE (gloom essence), PICK_WOOD, PICK_STONE, PICK_SKY, AXE_WOOD, AXE_STONE, AXE_SKY, SHOVEL_WOOD, SHOVEL_STONE, SHOVEL_SKY, SWORD_WOOD, SWORD_STONE, SWORD_SKY
 
