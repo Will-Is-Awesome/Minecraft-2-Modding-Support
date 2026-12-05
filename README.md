@@ -10,7 +10,7 @@ How the pieces fit together:
 | Launcher | `Minecraft-2-Launcher` | Installs mods per installation, checks compatibility and dependencies, and decides load order |
 | This repo | `Minecraft-2-Modding-Support` | Spec, docs, templates and tools for mod authors |
 
-Mods work in game **2.2.0 and later** (mod API **1.0**). Game **2.3.0** adds mod API **1.1** (world, player, item use and world generation).
+Mods work in game **2.2.0 and later** (mod API **1.0**). Game **2.3.0** adds mod API **1.1** (world, player, item use and world generation). Game **2.4.0** adds mod API **1.2** (room for about 49,000 mod blocks and 4,000 textures, and `api.isBlock`). You can make mods for any of these versions: see [Making mods for older game versions](docs/versions.md).
 
 ## Quick start
 

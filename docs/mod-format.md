@@ -90,7 +90,7 @@ It then starts the game with `--mods-manifest <that file>`. The game serves each
 
 ## Versioning
 
-- **Mod API** (`modApi`): the game's `MOD_API_VERSION`. A minor bump (1.0 → 1.1) only adds features. A major bump (→ 2.0) may break mods. Use `^1.0.0` unless you need a newer feature.
+- **Mod API** (`modApi`): the game's `MOD_API_VERSION`. A minor bump (1.0 → 1.1) only adds features. A major bump (→ 2.0) may break mods. Use `^1.0.0` unless you need a newer feature. Which game version has which mod API, and how to target older ones: [versions.md](versions.md).
 - **Your mod**: bump the minor or patch version for compatible changes and the major version when you remove or rename things. Other mods may depend on yours.
 
 ## Trust

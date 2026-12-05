@@ -13,13 +13,19 @@
 - `useItem` and `chunkGenerated` events; per-world mod storage; toasts and sounds
 - Block and item lookups (`info`, `drops`)
 
+## Done (mod API 1.2, game 2.4.0)
+
+- 16-bit block storage: about 49,000 mod block ids (0–255 and 16384–65535 are blocks); item ids continue past 65535
+- A 4,096-tile texture atlas (about 4,000 tiles for mods)
+- `api.isBlock(id)`
+
 ## Done (launcher 0.2.0)
 
 - Modpacks: import a pack zip as an installation on a compatible game version, update it in place, remove it, or export an installation as a pack
 
 ## Next
 
-- **Mod API 1.2**: creature (mob) definitions, a player-damage event, custom sounds, tree hooks, block entities (per-block data without storage bookkeeping)
+- **Mod API 1.3**: creature (mob) definitions, a player-damage event, custom sounds, tree hooks, block entities (per-block data without storage bookkeeping)
 - **In-game mod list** with details and error reasons
 - **Mod browser** in the launcher: a mod index (a JSON file like the version manifest) with search, install and update
 - **Hot reload** for folder mods while developing (`bhmod dev`)

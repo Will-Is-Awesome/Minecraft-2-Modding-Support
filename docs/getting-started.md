@@ -1,6 +1,6 @@
 # Your first Block Haven mod
 
-You need Node.js 18+ and the Block Haven Launcher with game 2.2.0 or newer installed.
+You need Node.js 18+ and the Block Haven Launcher with a game version that runs mods (2.2.0 or newer; the launcher offers 2.3.0 and later). To make a mod for an older game version, see [Making mods for older game versions](versions.md).
 
 ## 1. Create the mod
 
