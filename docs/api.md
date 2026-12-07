@@ -118,7 +118,7 @@ A hoe *(1.3)* turns grass and dirt into farmland, like the game's hoes:
 | --- | --- |
 | `slot` | `helmet`, `chestplate`, `leggings` or `boots` |
 | `points` | Armor points, a whole number 1–10. The game's iron helmet has 2, its iron chestplate 5 |
-| `durability` | Hits it takes before it breaks, a whole number 1–10000 |
+| `durability` | How much wear it takes before it breaks, a whole number 1–10000. Each time the player is hurt by a creature, a fall, lava or a cactus, every piece worn loses a quarter of the damage, rounded down (at least 1). Other harm does not wear armor |
 
 All three are needed. An item cannot be both armor and a tool.
 
@@ -175,7 +175,7 @@ Veins are placed in stone when chunks generate, after the vanilla ores.
 | Field | Default | Meaning |
 | --- | --- | --- |
 | `block` | | The ore block |
-| `veinsPerChunk` | `4` | 0–64 (coal is 16, skyglass 4) |
+| `veinsPerChunk` | `4` | 0–64 (in game 2.5, coal has 12, iron 15, skyglass 2) |
 | `minY` / `maxY` | `148` / `208` | Height range, 1–495; every ore block stays inside it. The world is 512 tall and sea level is 192. `minY` may not be above `maxY` |
 | `size` | `5` | Blocks per vein, 1–32 |
 
@@ -231,7 +231,7 @@ A mod can add up to 100 achievements of its own. They are listed under **Mods** 
 }
 ```
 
-The game never grants a mod's achievement by itself: the mod's code does, with `api.achievements.grant` ([below](#apiachievements-13)). The mod's id must be at least two characters long.
+The game never grants a mod's achievement by itself: the mod's code does, with `api.achievements.grant` ([below](#apiachievements-13)).
 
 ## main.js
 
@@ -497,18 +497,19 @@ Game 2.5 has a taller world and more tool tiers. So that older mods keep working
 | --- | --- | --- |
 | Tool tiers | 1 wood, 2 stone, 3 copper, 4 bronze, 5 iron, 6 skyglass, 7 emberforged. A block's `tier` is 0–7, a tool's 1–7; anything else is an error | 1 wood, 2 stone, 3 skyglass. 3 and above mean skyglass (tier 6) |
 | Ore heights | Real heights: 1–495 (default 148 to 208). The world is 512 tall and sea level is 192 | Heights in the old 128-tall world, 1–127 (default 4 to 64). The game moves them up by 144, so 4–40 becomes 148–184 |
-| Shapeless recipes | A name must be a real block or item; air or an unknown number is an error | Air, or a number nothing uses, still loads; that recipe can never be made |
+| Shapeless recipes | A name must be a real block or item; air or an unknown number is an error | Air, or a number nothing uses: the mod still loads, but that recipe is left out and the game logs a warning |
+| A recipe with both `inputs` and `pattern` | Shaped: `inputs` is not used | Shapeless: `pattern` is ignored |
 | `full` on a block that is not a slab | An error | Ignored |
 | `armor` on an item | Makes armor; checked | Ignored: the item stays a plain item |
 
-Everything else new in 1.3 (shaped recipes, smelting, fuels, slabs, stairs, hoes, crops, achievements and the new calls) works the same whichever API a mod declares, and is checked the same way. But only declare a lower API if the mod also runs without them on older games: see [versions.md](versions.md).
+Everything else new in 1.3 (shaped recipes, smelting, fuels, slabs, stairs, hoes, crops, achievements and the new calls) works the same whichever API a mod declares, and is checked the same way. The one exception is in the table: a recipe written before 1.3 is only shaped if it has no `inputs`. But only declare a lower API if the mod also runs without them on older games: see [versions.md](versions.md).
 
 ## Differences in game 2.5
 
 These behave differently in 2.5 even though the API calls are the same. A mod that runs on several versions should cope with both.
 
 - **Biomes.** `api.world.biome` can return 31 keys instead of 9. The first nine are unchanged. There are also three underground biomes, read with `api.world.underBiome` *(1.3)*.
-- **Crafting grid.** Recipes are laid out in a grid. Every recipe from before 1.3 is shapeless. A shapeless recipe of more than four items needs a crafting table; one of more than nine is made from the recipe book, at a table. When two recipes take the same items, the grid makes the first and the book can make either ([details](#recipes)). Five recipes in the published mods share a layout with an earlier recipe, so they can only be made from the recipe book.
+- **Crafting grid.** Recipes are laid out in a grid. Every recipe from before 1.3 is shapeless. A shapeless recipe of more than four items needs a crafting table; one of more than nine is made from the recipe book, at a table. When two recipes take the same items, the grid makes the first and the book can make either ([details](#recipes)). A mod recipe that shares its layout with an earlier recipe can only be made from the recipe book; give it a layout of its own.
 - **`craft` and `smelt`** fire when the player takes the result.
 - **Buckets.** Pouring a bucket sends `blockPlaced` with the fluid's id. Scooping sends `bucketFilled`. Fluids never send `blockBroken`.
 - **Blocks with several forms.** A furnace, chest, door, trapdoor or ladder is several blocks, one per facing or state, each with its own id and name. For the first form (the one you hold), `api.world.nameOf` gives `FURNACE_N`, `CHEST_N`, `OAK_DOOR_LNLC`, `OAK_TRAPDOOR_BNC` or `LADDER_N`, not `FURNACE` and so on. `api.id('FURNACE')` and `api.id('OAK_DOOR')` still work: they give that same first form's id, which is also the one in your hand. To spot every form, compare `api.blocks.info(id).name` (all forms share the name, such as "Furnace"), not the id.

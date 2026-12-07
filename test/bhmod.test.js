@@ -190,3 +190,64 @@ test('the vanilla name list comes from game 2.5', () => {
   assert.ok(names.items.includes('BUCKET'));
   assert.match(names.game, /^2\.5\./);
 });
+
+// ---------- fix round 1: the game at e118c41 ----------
+const { writtenBefore13 } = require('../lib/content');
+
+test('an old mod\'s recipe with inputs and a pattern is shapeless: a warning, no errors', () => {
+  const c = { items: { a: { name: 'A', texture: '#111111' } }, recipes: [{ output: ['t_mod:a', 1], inputs: [['STICK', 2]], pattern: ['SS'] }] };
+  const r = check(c, '^1.2.0');
+  assert.deepStrictEqual(r.errors, []);
+  assert.strictEqual(r.warnings.length, 1, r.warnings.join('\n'));
+  assert.ok(r.warnings[0].startsWith('recipes[0].pattern: ignored') && NEEDS_13.test(r.warnings[0]), r.warnings[0]);
+  // A 1.3 mod's recipe with a pattern is shaped (and here has no key).
+  assert.ok(check(c, '^1.3.0').errors.some((e) => e.startsWith('recipes[0].key')));
+});
+
+test('an old mod\'s recipe naming air or a number warns that the game leaves it out', () => {
+  const r = check({ recipes: [{ output: ['AIR', 1], inputs: [['STONE', 1]] }, { output: ['STONE', 1], inputs: [['air', 1]] }, { output: ['STONE', 2], inputs: [[999999, 1]] }] }, '^1.2.0');
+  assert.deepStrictEqual(r.errors, []);
+  assert.deepStrictEqual(r.warnings, [
+    'recipes[0].output: names no block or item; the game leaves this recipe out',
+    'recipes[1].inputs[0]: names no block or item; the game leaves this recipe out',
+    'recipes[2].inputs[0]: numeric ids are not stable; use a name (if nothing has this id, the game leaves this recipe out)',
+  ]);
+  assert.ok(check({ recipes: [{ output: ['AIR', 1], inputs: [['STONE', 1]] }] }, '^1.3.0').errors.some((e) => e.startsWith('recipes[0].output: no such block or item')));
+});
+
+test('an old mod gets only warnings for a stray full, armor and a high tier', () => {
+  const r = check({
+    blocks: { rock: { name: 'Rock', texture: '#777777', full: 'STONE', tier: 6 } },
+    items: {
+      cap: { name: 'Cap', texture: '#aa8844', armor: { slot: 'hat', points: 99 } },
+      pick: { name: 'Pick', texture: '#aa8844', tool: { type: 'pickaxe', tier: 9 } },
+    },
+  }, '^1.1.0');
+  assert.deepStrictEqual(r.errors, []);
+  for (const part of ['blocks.rock.full', 'blocks.rock.tier', 'items.cap.armor', 'items.pick.tool.tier']) {
+    assert.ok(r.warnings.some((w) => w.startsWith(part)), `${part}\n${r.warnings.join('\n')}`);
+  }
+  const strict = check({ blocks: { rock: { name: 'Rock', texture: '#777777', full: 'STONE', tier: 9 } } }, '^1.3.0');
+  assert.deepStrictEqual(strict.errors, ['blocks.rock.full: only slabs have a full block', 'blocks.rock.tier: must be a whole number from 0 to 7']);
+});
+
+test('a vanilla output is capped at its stack limit', () => {
+  const r = check({ smelting: [{ input: 'GRAVEL', output: ['PICK_WOOD', 2] }] }, '^1.3.0');
+  assert.deepStrictEqual(r.errors, ['smelting[0].output: must be a whole number from 1 to 1']);
+  assert.deepStrictEqual(check({ smelting: [{ input: 'GRAVEL', output: ['COAL', 2] }] }, '^1.3.0').errors, []);
+});
+
+test('an old mod\'s bare-name output warns', () => {
+  const r = check({ recipes: [{ output: 'STONE', inputs: [['DIRT', 1]] }] }, '^1.2.0');
+  assert.deepStrictEqual(r.errors, []);
+  assert.ok(r.warnings.length === 1 && r.warnings[0].startsWith('recipes[0].output: a bare name') && NEEDS_13.test(r.warnings[0]), r.warnings.join('\n'));
+});
+
+test('written for 1.3 is read as the game reads it: the first major.minor', () => {
+  assert.strictEqual(writtenBefore13('^1.3.0'), false);
+  assert.strictEqual(writtenBefore13('<1.4.0'), false);
+  assert.strictEqual(writtenBefore13('>=1.2.0'), true);
+  assert.strictEqual(writtenBefore13('^2.0.0'), false);
+  assert.strictEqual(writtenBefore13(undefined), true);
+  assert.strictEqual(writtenBefore13('*'), true);
+});

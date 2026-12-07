@@ -86,7 +86,7 @@ export default function init(api) {
 
 The `craft`, `smelt` and `bucketFilled` events are simply never sent on an older game. To do something else there, compare `api.apiVersion` as above (`minor >= 3`).
 
-**content.json can't check first.** On a game older than 2.5, a mod whose `content.json` uses `"shape": "slab"` or `"stairs"`, a hoe, a recipe with a `pattern`, an output that is a bare name instead of `[name, count]`, or a vanilla name new in 2.5 fails to load. The `smelting`, `fuels`, `crops` and `achievements` sections are skipped without a word, and `armor` is ignored. So put these in `content.json` only when the mod declares 1.3; otherwise add them from code, behind a check.
+**content.json can't check first.** On a game older than 2.5, a mod whose `content.json` uses `"shape": "slab"` or `"stairs"`, a hoe, a recipe with a `pattern` and no `inputs`, an output that is a bare name instead of `[name, count]`, or a vanilla name new in 2.5 fails to load. The `smelting`, `fuels`, `crops` and `achievements` sections are skipped without a word, and `armor` is ignored. So put these in `content.json` only when the mod declares 1.3; otherwise add them from code, behind a check.
 
 Shaped recipes are an exception: there is no way to test for them, because `api.recipes.add` exists in every version. Add a shaped recipe only when `api.apiVersion` is 1.3 or later, or when `api.recipes.addSmelting` exists (both arrived in 1.3).
 
