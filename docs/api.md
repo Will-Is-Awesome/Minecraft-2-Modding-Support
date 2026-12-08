@@ -1,21 +1,24 @@
-# Mod API 1.2
+# Mod API 1.3
 
-Mod API 1.0 is available in game **2.2.0+**. Version 1.1, in game **2.3.0+**, adds the running world and player, item use, chunk generation, UI, per-world storage and lookups ([below](#mod-api-11-the-running-game)). A mod that uses 1.1 should declare `"modApi": "^1.1.0"` and `"gameVersions": ">=2.3.0"`. Version 1.2, in game **2.4.0+**, raises the limits on blocks, items and textures and adds `api.isBlock(id)` ([below](#mod-api-12-more-room)). A mod adds things with `content.json`, with code in `main.js`, or with both. Everything below can be done from either, except events, which need code.
+A mod adds things with `content.json`, with code in `main.js`, or with both. Everything below can be done from either, except events and the running-game calls, which need code.
 
-| Game | Mod API | Declare |
-| --- | --- | --- |
-| 2.2 | 1.0 | `"modApi": "^1.0.0"`, `"gameVersions": ">=2.2.0"` |
-| 2.3 | 1.1 | `"modApi": "^1.1.0"`, `"gameVersions": ">=2.3.0"` |
-| 2.4 | 1.2 | `"modApi": "^1.2.0"`, `"gameVersions": ">=2.4.0"` |
+Each game version brings a mod API version. Each one only adds things, so a mod made for an older version also runs on newer games.
 
-Making a mod for an older game, or one mod that runs on all of them: see [Making mods for older game versions](versions.md).
+| Game | Mod API | What it adds | Declare |
+| --- | --- | --- | --- |
+| 2.2 | 1.0 | Blocks, items, recipes, ores, events | `"modApi": "^1.0.0"`, `"gameVersions": ">=2.2.0"` |
+| 2.3 | 1.1 | The running world and player, item use, chunk generation, UI, storage ([below](#mod-api-11-the-running-game)) | `"modApi": "^1.1.0"`, `"gameVersions": ">=2.3.0"` |
+| 2.4 | 1.2 | Room for many more blocks and textures; `api.isBlock` ([below](#mod-api-12-more-room)) | `"modApi": "^1.2.0"`, `"gameVersions": ">=2.4.0"` |
+| 2.5 | 1.3 | Shaped recipes, smelting, fuels, slabs, stairs, armor, hoes, crops, achievements, biome lookups, world height ([below](#what-declaring-13-changes)) | `"modApi": "^1.3.0"`, `"gameVersions": ">=2.5.0"` |
+
+Things marked *(1.3)* need game 2.5. Making a mod for an older game, or one mod that runs on all of them: see [Making mods for older game versions](versions.md).
 
 ## Names and ids
 
 - Things a mod adds are named `<mod id>:<key>`. Keys use `a-z`, `0-9` and `_`.
 - Vanilla things use their plain names (any case): see [Vanilla names](#vanilla-names).
 - The game gives each block and item a numeric id. Ids are remembered per installation, so worlds keep working when you add or remove other mods. Never hard-code numbers; use names, or `api.id(name)` in code.
-- Limits, in game 2.4.0+: about 49,000 mod blocks and about 4,000 mod textures per session; items have no practical limit. (Game 2.2–2.3: 192 mod blocks and 144 mod textures.)
+- Limits per session: about 41,000 mod blocks and about 3,000 mod textures in game 2.5; about 49,000 and about 4,000 in game 2.4; 192 and 144 in games 2.2–2.3. Items have no practical limit.
 - Block ids are 0–255 and 16384–65535; every other id is an item. To tell them apart in code, use `api.isBlock(id)` (1.2), not `id < 256`.
 
 ## Textures
@@ -29,12 +32,19 @@ A texture is either:
 
 ```json
 {
-  "blocks":  { "<key>": { …block… } },
-  "items":   { "<key>": { …item… } },
-  "recipes": [ { "output": ["<name>", count], "inputs": [["<name>", count], …] } ],
-  "ores":    [ { "block": "<name>", "veinsPerChunk": 3, "minY": 4, "maxY": 40, "size": 4 } ]
+  "blocks":       { "<key>": { …block… } },
+  "items":        { "<key>": { …item… } },
+  "recipes":      [ { "output": ["<name>", count], "inputs": [["<name>", count], …] },
+                    { "output": ["<name>", count], "pattern": ["…", …], "key": { "<char>": "<name>" } } ],
+  "smelting":     [ { "input": "<name>", "output": "<name>" } ],
+  "fuels":        [ { "item": "<name>", "seconds": 10 } ],
+  "ores":         [ { "block": "<name>", "veinsPerChunk": 3, "minY": 150, "maxY": 190, "size": 4 } ],
+  "crops":        { "<key>": { …crop… } },
+  "achievements": { "<key>": { "name": "…", "hint": "…" } }
 }
 ```
+
+`smelting`, `fuels`, `crops`, `achievements` and recipes with a `pattern` are new in 1.3. The game reads the sections in this order: blocks, items, recipes, smelting, fuels, ores, crops, achievements. A name may point to something further down the same file.
 
 Schema: [`schemas/content.schema.json`](../schemas/content.schema.json).
 
@@ -45,17 +55,41 @@ Schema: [`schemas/content.schema.json`](../schemas/content.schema.json).
 | `name` | key | Display name |
 | `texture` | magenta | One texture for all faces |
 | `textures` | | `{ all, top, side, bottom }`: per face (missing faces fall back to `all`; `bottom` falls back to `top`) |
-| `shape` | `cube` | `cube`, or `cross` for plants (not solid; needs grass, dirt or sand below) |
+| `shape` | `cube` | `cube`; `cross` for plants (not solid; needs grass, dirt or sand below); `slab` or `stairs` *(1.3)* |
+| `full` *(1.3)* | | Slabs only: the full cube block two halves make (below) |
 | `hardness` | `1` | Mining time factor (stone is 1.5; `-1` = unbreakable) |
 | `tool` | none | `pickaxe`, `axe`, `shovel` or `sword`: mines faster with it |
-| `tier` | `0` | Tool tier needed for drops: 1 wood, 2 stone, 3 skyglass |
+| `tier` | `0` | Tool tier needed for drops, 0–7 in 1.3: 1 wood, 2 stone, 3 copper, 4 bronze, 5 iron, 6 skyglass, 7 emberforged. Before 1.3: 1 wood, 2 stone, 3 skyglass ([why](#what-declaring-13-changes)) |
 | `light` | `0` | Light emitted, 0–15 (torch 14, sun lamp 15) |
-| `transparent` | `false` | See-through (like glass or leaves); lets light through |
+| `transparent` | `false` | See-through (like glass or leaves); lets light through. Not for slabs or stairs |
 | `solid` | `true` (cube) | Whether you collide with it |
-| `gravity` | `false` | Falls like sand |
+| `gravity` | `false` | Falls like sand. Not for slabs or stairs |
 | `sound` | `stone` | `stone`, `dirt`, `grass`, `sand`, `wood`, `glass` or `snow` |
 | `drops` | itself | `null` (nothing), a name, or `[[name, count], …]` |
 | `creative` | `true` | Show in the creative palette |
+
+#### Slabs and stairs *(1.3)*
+
+A slab or stairs block is really several blocks, one for each way it can sit. Registering one makes all of them:
+
+| Shape | Blocks made | The one you get back |
+| --- | --- | --- |
+| `slab` | `mod:key` (bottom half), `mod:key~top` (top half) | the bottom half |
+| `stairs` | `mod:key` (facing north), `mod:key~e`, `mod:key~s`, `mod:key~w` | the one facing north |
+
+Only the first form is in the creative palette, and every form drops it. Placing it picks the right form, as the game's own slabs and stairs do. Look up the other forms with `api.id('mod:key~top')` and so on.
+
+With `full`, two halves of the slab placed in one cell join into that block. It must name a cube block. Slabs only join with the same kind of slab: a mod slab never joins one of the game's, or another mod's. Without `full`, two halves never join.
+
+```json
+"blocks": {
+  "chalk": { "name": "Chalk", "texture": "#e8e4dc", "hardness": 1.2, "tool": "pickaxe" },
+  "chalk_slab": { "name": "Chalk Slab", "shape": "slab", "texture": "#e8e4dc", "hardness": 1.2, "tool": "pickaxe", "full": "my_mod:chalk" },
+  "chalk_stairs": { "name": "Chalk Stairs", "shape": "stairs", "texture": "#e8e4dc", "hardness": 1.2, "tool": "pickaxe" }
+}
+```
+
+A slab or stairs block cannot be `transparent` and cannot have `gravity`.
 
 ### Items
 
@@ -63,19 +97,78 @@ Schema: [`schemas/content.schema.json`](../schemas/content.schema.json).
 | --- | --- | --- |
 | `name` | key | Display name |
 | `texture` | magenta | Sprite |
-| `stack` | `64` | Max stack size (tools are always 1) |
+| `stack` | `64` | Max stack size (tools and armor are always 1) |
 | `food` | | Hunger restored; makes the item edible |
 | `saturation` | `food × 0.6` | Saturation restored |
-| `tool` | | `{ type, tier, speed, durability, damage }`: `type` is `pickaxe`/`axe`/`shovel`/`sword`. Vanilla wood/stone/skyglass speeds are 2/4/8 and durabilities 60/132/600 |
+| `tool` | | `{ type, tier, speed, durability, damage }`: `type` is `pickaxe`, `axe`, `shovel`, `sword` or `hoe` *(1.3)*; `tier` as for blocks (1–7 in 1.3). The game's own speeds go 2, 4, 5, 6, 7, 8, 10 and durabilities 60, 132, 200, 320, 480, 900, 1600 (wood to emberforged) |
+| `armor` *(1.3)* | | `{ slot, points, durability }` (below) |
 | `creative` | `true` | Show in the creative palette |
 
+A hoe *(1.3)* turns grass and dirt into farmland, like the game's hoes:
+
+```json
+"bone_hoe": { "name": "Bone Hoe", "texture": "#eeeedd", "tool": { "type": "hoe", "tier": 2, "durability": 120 } }
+```
+
+#### Armor *(1.3)*
+
+`armor` makes an item a piece of armor. The player wears it in the matching armor slot.
+
+| Field | Meaning |
+| --- | --- |
+| `slot` | `helmet`, `chestplate`, `leggings` or `boots` |
+| `points` | Armor points, a whole number 1–10. The game's iron helmet has 2, its iron chestplate 5 |
+| `durability` | How much wear it takes before it breaks, a whole number 1–10000. Each time the player is hurt by a creature, a fall, lava or a cactus, every piece worn loses a quarter of the damage, rounded down (at least 1). Other harm does not wear armor |
+
+All three are needed. An item cannot be both armor and a tool.
+
+```json
+"reed_cap": { "name": "Reed Cap", "texture": "#88aa55", "armor": { "slot": "helmet", "points": 2, "durability": 90 } }
+```
+
 ### Recipes
+
+There are two kinds.
+
+**Shapeless** (the only kind before 1.3): the items can go anywhere in the grid.
 
 ```json
 { "output": ["ruby_rush:ruby_pickaxe", 1], "inputs": [["ruby_rush:ruby", 3], ["STICK", 2]] }
 ```
 
-An input may list alternatives: `[["LOG", "BIRCH_LOG", "PINE_LOG"], 1]` accepts any of them. Recipes appear in the crafting book like vanilla ones (no grid).
+An input may list alternatives: `[["LOG", "BIRCH_LOG", "PINE_LOG"], 1]` accepts any of them.
+
+In a mod that declares 1.3, every count is a whole number from 1 to 64, and the output's is at most its stack size; anything else (`-5`, `1.5`, `"2"`, a count of 2 for a tool) is an error. `["STONE"]` with no count means one. A mod written before 1.3 keeps the old reading, where a missing or odd count becomes 1.
+
+**Shaped** *(1.3)*: the items go in the places the pattern shows.
+
+```json
+{ "output": ["my_mod:chalk_bricks", 4], "pattern": ["CC", "CC"], "key": { "C": "my_mod:chalk" } }
+{ "output": "my_mod:bone_hoe", "pattern": ["BB", " S", " S"], "key": { "B": "my_mod:bone", "S": "STICK" } }
+```
+
+- `output`: a name, or `[name, count]`. The count is 1–64 and at most the output's stack size, so a tool's count is 1. A count above the stack size is an error, not lowered to fit.
+- `pattern`: 1 to 3 rows of 1 to 3 characters. A space is an empty cell. No row or column at the edge may be all spaces.
+- `key`: each character in the pattern, and what goes there: a name, or a list of names (any of them), like `"P": ["PLANKS", "BIRCH_PLANKS", "PINE_PLANKS"]`. Every character in the pattern needs a key, and every key must be used.
+- A pattern also matches its mirror image, and it can sit anywhere in the grid.
+
+How recipes reach the player:
+
+- Recipes appear in the recipe book like the game's own.
+- The inventory has a 2×2 grid; a crafting table has a 3×3 grid. A shaped recipe wider or taller than 2, or a shapeless one of more than four items, needs a crafting table.
+- A shapeless recipe of more than nine items fits no grid. It is made from the recipe book, at a crafting table.
+- When two recipes need the same items in the same places, the grid always makes the first one (the game's come first, then mods in load order). The recipe book can still make either: click the one you want, and it stays chosen while the grid holds its items. `bhmod validate` warns when two shapeless recipes in one file use the same ingredients; give one of them a pattern.
+
+### Smelting and fuels *(1.3)*
+
+```json
+"smelting": [{ "input": "GRAVEL", "output": "my_mod:pearl" }, { "input": ["LEAVES", "BIRCH_LEAVES"], "output": ["my_mod:ash_cake", 2] }],
+"fuels": [{ "item": "my_mod:dry_reed", "seconds": 16 }]
+```
+
+- Smelting: `input` is a name or a list of names; `output` is a name or `[name, count]`, count 1–64 and at most the output's stack size (a count above it is an error).
+- Fuels: `item` is a name; `seconds` is how long one burns, a whole number 1–3200. Coal burns for 64 seconds, and one item takes 8 seconds to smelt.
+- An input that already smelts into something keeps its result, and an item that is already a fuel keeps its time. The game skips your row and logs a warning.
 
 ### Ores
 
@@ -83,12 +176,64 @@ Veins are placed in stone when chunks generate, after the vanilla ores.
 
 | Field | Default | Meaning |
 | --- | --- | --- |
-| `block` | | The ore block |
-| `veinsPerChunk` | `4` | 0–64 (coal is 16, skyglass 4) |
-| `minY` / `maxY` | `4` / `64` | Height range; every ore block stays inside it (sea level is 48; the world is 128 tall) |
+| `block` | | The ore block. In a mod that declares 1.3 it must be a block: an item such as `COAL` is an error |
+| `veinsPerChunk` | `4` | 0–64 (in game 2.5, coal has 12, iron 15, skyglass 2) |
+| `minY` / `maxY` | `148` / `208` | Height range, 1–495; every ore block stays inside it. The world is 512 tall and sea level is 192. `minY` may not be above `maxY` |
 | `size` | `5` | Blocks per vein, 1–32 |
 
+Those heights are for a mod that declares 1.3. A mod written for an older API gives heights in the old 128-tall world (1–127, default 4 to 64); the game moves them up by 144. See [What declaring 1.3 changes](#what-declaring-13-changes).
+
 Ores only appear in chunks generated after the mod is installed.
+
+### Crops *(1.3)*
+
+A crop is planted from a seed item on farmland and grows through stages, like wheat.
+
+| Field | Default | Meaning |
+| --- | --- | --- |
+| `name` | key | Display name |
+| `stages` | | 2 to 8 textures, one per growth stage, first to ripe |
+| `seed` | | An item of this mod. Using it on farmland plants the crop |
+| `drops` | | What the ripe stage drops: `[[name, min, max], …]`. Each gives a random count from `min` to `max` (whole numbers 0–64); `max` defaults to `min` |
+| `youngDrops` | one seed | What the other stages drop, in the same form. `[]` drops nothing |
+
+Each stage is a block: `mod:key` is the first, then `mod:key~1`, `mod:key~2` and so on. The crop grows on farmland in light, at the same rate as the game's crops. The seed must be an item of this mod, and one seed plants one crop.
+
+```json
+"items": {
+  "reed_seed": { "name": "Tidereed Seeds", "texture": "#3f6a3a" },
+  "reed_fibre": { "name": "Reed Fibre", "texture": "#b8c48a" }
+},
+"crops": {
+  "tidereed": {
+    "name": "Tidereed",
+    "stages": ["#2f5a2c", "#4a7a3a", "#8aa858"],
+    "seed": "my_mod:reed_seed",
+    "drops": [["my_mod:reed_fibre", 1, 2], ["my_mod:reed_seed", 1, 2]]
+  }
+}
+```
+
+Here the ripe stage is `my_mod:tidereed~2`.
+
+### Achievements *(1.3)*
+
+A mod can add up to 100 achievements of its own. They are listed under **Mods** on the achievement screens while the mod is loaded.
+
+| Field | Meaning |
+| --- | --- |
+| `name` | 1–40 characters |
+| `hint` | 1–80 characters: how to earn it |
+| `hidden` | `true` shows `???` until it is earned. Default `false` |
+
+```json
+"achievements": {
+  "pearl_diver": { "name": "Pearl Diver", "hint": "Smelt a Pearl." },
+  "night_owl": { "name": "Night Owl", "hint": "Stay up all night.", "hidden": true }
+}
+```
+
+The game never grants a mod's achievement by itself: the mod's code does, with `api.achievements.grant` ([below](#apiachievements-13)).
 
 ## main.js
 
@@ -102,13 +247,13 @@ export default function init(api) {
 }
 ```
 
-The module is loaded with `import()` from the mod's folder, so it can import its own other files with relative paths. `init` may be `async`. It runs **before** the world loads. If `init` throws, that mod is marked as failed, everything it had registered is removed again, and the others still load.
+The module is loaded with `import()` from the mod's folder, so it can import its own other files with relative paths. `init` may be `async`. It runs **before** the world loads. `content.json` is read first, then `init` runs.
 
 ### `api`
 
 | Member | Description |
 | --- | --- |
-| `api.apiVersion` | `"1.2.0"` (`"1.1.0"` in game 2.3, `"1.0.0"` in game 2.2) |
+| `api.apiVersion` | `"1.3.0"` (`"1.2.0"` in game 2.4, `"1.1.0"` in 2.3, `"1.0.0"` in 2.2) |
 | `api.mod` | `{ id, name, version }` of your mod |
 | `api.host` | `{ playerName, gameVersion }` when started by the launcher, else `null` |
 | `api.log(...)`, `api.warn(...)` | Console output, prefixed with your mod id |
@@ -116,26 +261,80 @@ The module is loaded with `import()` from the mod's folder, so it can import its
 | `api.id(name)` | Numeric id for `"STONE"`, `"COAL"` or `"mod:key"` |
 | `api.isBlock(id)` | `true` if a numeric id is a block, `false` for an item (1.2) |
 | `api.vanilla.blocks`, `api.vanilla.items` | Vanilla name → id tables |
-| `api.blocks.register(key, def)` | Same fields as content.json blocks; returns the id |
+| `api.blocks.register(key, def)` | Same fields as content.json blocks; returns the id (for a slab or stairs, the first form's id) |
 | `api.items.register(key, def)` | Same fields as content.json items; returns the id |
-| `api.recipes.add(recipe)` | Same shape as content.json recipes |
+| `api.recipes.add(recipe)` | Same shapes as content.json recipes, shapeless or shaped |
+| `api.recipes.addSmelting({ input, output })` *(1.3)* | Same shape as a content.json `smelting` row |
+| `api.recipes.addFuel({ item, seconds })` *(1.3)* | Same shape as a content.json `fuels` row |
+| `api.crops.register(key, def)` *(1.3)* | Same fields as content.json crops; returns the first stage's id |
+| `api.achievements.register(key, def)` *(1.3)* | Same fields as content.json achievements; returns `"mod:key"` |
+| `api.achievements.grant(key)`, `api.achievements.has(key)` *(1.3)* | Earn one, or ask if it is earned ([below](#apiachievements-13)) |
 | `api.worldgen.addOre(ore)` | Same shape as content.json ores |
+| `api.biomes` *(1.3)* | The biomes ([below](#apibiomes-13)) |
 | `api.events.on(event, fn)` | Subscribe to a game event (below) |
 
 Names that point to things registered later in the same mod (for example a block that drops an item defined further down) are resolved after `init` finishes, so order within a mod doesn't matter. Things from *other* mods must come from a dependency, which loads first.
+
+Call the members marked *(1.3)* that add things (shaped recipes, `addSmelting`, `addFuel`, `crops.register`, `achievements.register`) while the mod loads: in `init`, or in something `init` awaits. Called later, from `ready` or a timer, they throw `<mod id>: <section>: register while the mod loads` and add nothing. The older members keep how they behaved before.
+
+The 1.3 members in code (in a mod whose id is `my_mod`):
+
+```js
+export default function init(api) {
+  api.blocks.register('chalk', { name: 'Chalk', texture: '#e8e4dc', tool: 'pickaxe' });
+  const slab = api.blocks.register('chalk_slab', { name: 'Chalk Slab', shape: 'slab', texture: '#e8e4dc', full: 'my_mod:chalk' });
+  const slabTop = api.id('my_mod:chalk_slab~top'); // the other half
+  api.items.register('reed_cap', { name: 'Reed Cap', texture: '#88aa55', armor: { slot: 'helmet', points: 2, durability: 90 } });
+  api.items.register('dry_reed', { name: 'Dry Reed', texture: '#c8b878' });
+  api.recipes.add({ output: ['my_mod:chalk_slab', 6], pattern: ['CCC'], key: { C: 'my_mod:chalk' } });
+  api.recipes.addSmelting({ input: 'GRAVEL', output: 'my_mod:chalk' });
+  api.recipes.addFuel({ item: 'my_mod:dry_reed', seconds: 5 });
+  api.items.register('reed_seed', { name: 'Reed Seeds', texture: '#3f6a3a' });
+  const reed = api.crops.register('reed', { name: 'Reed', stages: ['#2f5a2c', '#8aa858'], seed: 'my_mod:reed_seed', drops: [['my_mod:dry_reed', 1, 3]] });
+  const ripe = api.id('my_mod:reed~1');
+}
+```
 
 ### Events
 
 | Event | Payload | When |
 | --- | --- | --- |
-| `ready` | `{}` | The world has loaded and the menu's Play button is enabled |
+| `ready` | `{}` | The world has loaded |
 | `tick` | `{ dt }` | Every frame while playing (not paused); `dt` in seconds |
 | `blockBroken` | `{ x, y, z, id }` | The player broke a block |
-| `blockPlaced` | `{ x, y, z, id }` | The player placed a block |
+| `blockPlaced` | `{ x, y, z, id }` | The player placed a block, or poured a bucket (`id` is the fluid) |
 | `useItem` *(1.1)* | `{ item, count, hit, preventDefault }` | The player pressed right-click. `item` is the held id or `null`; `hit` is `{ x, y, z, id, normal }` for the block looked at, or `null`. Call `preventDefault()` to stop the normal place/eat for this click |
 | `chunkGenerated` *(1.1)* | see [World generation](#world-generation-11) | A new chunk is being decorated |
+| `craft` *(1.3)* | `{ id, count }` | The player took a crafting result (from the grid, or straight from the recipe book), and it has reached the cursor or the inventory |
+| `smelt` *(1.3)* | `{ id, count }` | The player took items out of a furnace's output, and they have reached the cursor or the inventory |
+| `bucketFilled` *(1.3)* | `{ x, y, z, id, item }` | The player scooped a fluid with a bucket. `id` is the fluid's block, `item` the filled bucket |
 
-A handler that throws is disabled, and an error is logged.
+`craft` and `smelt` fire when the player takes the result, not when it appears, and only once the items have reached the player: in a handler, `api.player.count(id)` already includes a result shift-clicked into the inventory, and items the handler gives cannot take the result's place. One event is sent per take, with the count taken. All events are sent in every game mode. A handler that throws is disabled, and an error is logged.
+
+```js
+api.events.on('craft', ({ id, count }) => {
+  if (id === api.id('my_mod:chalk_slab')) api.log(`Made ${count} slabs`);
+});
+api.events.on('smelt', ({ id, count }) => api.log(`Took ${count} of ${api.world.nameOf(id)} from a furnace`));
+api.events.on('bucketFilled', ({ x, y, z, item }) => {
+  if (item === api.id('LAVA_BUCKET')) api.ui.toast(`Careful! Lava scooped at ${x} ${y} ${z}`);
+});
+```
+
+### When something is wrong
+
+If a mod gives the game something it can't use, the mod fails to load. The error says which mod, where and what, in one of these forms:
+
+```
+<mod id>: <section>[<n>].<field>: <problem>
+<mod id>: <section>.<key>.<field>: <problem>
+```
+
+For example `my_mod: recipes[1].key.Q: Unknown block/item "nope"` or `my_mod: crops.tidereed.stages: must be 2 to 8 textures`. `n` counts that mod's rows from 0, the `content.json` ones first, then the calls from `init`; shapeless and shaped recipes are counted together.
+
+A mod that fails is removed whole: everything it had registered (blocks, items, recipes, smelting, fuels, ores, crops, achievements and event handlers) is taken out again, and the other mods still load. The title screen says how many mods failed and names them. If `init` throws, the same happens. Its `api` then stops working: anything that registers or listens (`blocks.register`, `items.register`, `crops.register`, `recipes.add`, `addSmelting`, `addFuel`, `worldgen.addOre`, `achievements.register`, `achievements.grant`, `events.on`), called from a timer the mod started for example, throws `<mod id>: this mod failed to load`.
+
+Run `bhmod validate` before you pack: it finds most of these mistakes without starting the game.
 
 ## Mod API 1.1: the running game
 
@@ -151,11 +350,40 @@ These need a loaded world: call them from `ready` or any later event. Before tha
 | `breakBlock(x, y, z, { drops = true })` | Break like the player: particles, sound and drops |
 | `dropItem(x, y, z, item, count)` | Drop an item stack into the world |
 | `topY(x, z)` | Height of the highest solid block |
-| `biome(x, z)` | `ocean`, `plains`, `forest`, `birch_forest`, `taiga`, `tundra`, `desert`, `badlands` or `mountains` |
+| `biome(x, z)` | The biome's key. Game 2.5 has 31, listed in `api.biomes.keys`; games 2.3–2.4 have the first nine: `ocean`, `plains`, `forest`, `birch_forest`, `taiga`, `tundra`, `desert`, `badlands`, `mountains` |
+| `underBiome(x, y, z)` *(1.3)* | The underground biome there (`crystal_caverns`, `mossy_hollows` or `ember_depths`), or `null` |
 | `light(x, y, z)` | Light level 0–15 |
 | `getTime()`, `setTime(t)`, `isNight()` | Time of day 0–1: 0 sunrise (6:00), 0.25 noon, 0.5 sunset, 0.75 midnight |
 | `seed` | The world seed |
-| `nameOf(id)` | `"STONE"`, `"mod:key"` or `null` |
+| `height` *(1.3)* | How tall every world is: 512. Known before a world loads |
+| `seaLevel` *(1.3)* | The loaded world's sea level: 192 in Standard worlds; other world types can differ |
+| `nameOf(id)` | `"STONE"`, `"mod:key"` or `null`. Each form of a slab, stairs, door or furnace has its own name ([see below](#differences-in-game-25)) |
+
+```js
+api.events.on('ready', () => {
+  const [x, , z] = api.player.position();
+  api.log(`The world is ${api.world.height} tall; the sea is at ${api.world.seaLevel}`);
+  const under = api.world.underBiome(x, api.world.seaLevel - 60, z);
+  if (under) api.ui.toast(`Below you: ${api.biomes.info(under).name}`);
+});
+```
+
+### `api.biomes` *(1.3)*
+
+| Member | Description |
+| --- | --- |
+| `keys` | The 31 surface biome keys, in id order (the first nine are the ones games 2.3–2.4 have) |
+| `underground` | The 3 underground biome keys |
+| `info(key)` | For a surface key: `{ key, name, id, underground: false, precipitation, spawnable }`. `precipitation` is `rain`, `snow` or `none`; `spawnable` is whether a new world's spawn point may be there. For an underground key: `{ key, name, id, underground: true }`. Anything else: `null` |
+
+`api.biomes` works before a world loads.
+
+```js
+for (const key of api.biomes.keys) {
+  const b = api.biomes.info(key);
+  if (b.precipitation === 'snow') api.log(`${b.name} gets snow`);
+}
+```
 
 ### `api.player`
 
@@ -178,7 +406,26 @@ These need a loaded world: call them from `ready` or any later event. Before tha
 | --- | --- |
 | `api.blocks.info(block)` | `{ id, key, name, shape, hardness, tool, tier, light, solid, transparent, color }` (`color` is the average `[r, g, b]` of its top texture) |
 | `api.blocks.drops(block)` | `[[id, count], ...]` it drops when mined |
-| `api.items.info(item)` | `{ id, key, name, stack, food, tool, isBlock }`; `tool` is `{ type, tier, speed, durability, damage }` or `null` |
+| `api.items.info(item)` | `{ id, key, name, stack, food, tool, isBlock, armor }`; `tool` is `{ type, tier, speed, durability, damage }` or `null`; `armor` *(1.3)* is `{ slot, points, durability }` or `null` (the game's own armor too) |
+
+### `api.achievements` *(1.3)*
+
+| Member | Description |
+| --- | --- |
+| `register(key, { name, hint, hidden })` | Add one (also from `content.json`). Works in `init`; returns `"mod:key"` |
+| `grant(key)` | Earn it in the open world. Returns `true` if it was earned by this call: only in Survival, and only once. The player sees it pop up as with the game's own |
+| `has(key)` | Whether the open world has earned it |
+
+`key` is your mod's key (`"pearl_diver"`) or its full name (`"my_mod:pearl_diver"`). A mod can only grant and ask about its own achievements. `grant` and `has` need a loaded world.
+
+```js
+export default function init(api) {
+  api.achievements.register('pearl_diver', { name: 'Pearl Diver', hint: 'Smelt a Pearl.' });
+  api.events.on('smelt', ({ id }) => {
+    if (id === api.id('my_mod:pearl') && !api.achievements.has('pearl_diver')) api.achievements.grant('pearl_diver');
+  });
+}
+```
 
 ### `api.ui` and `api.storage`
 
@@ -195,6 +442,7 @@ These need a loaded world: call them from `ready` or any later event. Before tha
 | Member | Description |
 | --- | --- |
 | `cx`, `cz`, `x0`, `z0` | Chunk coordinates and its first block's world x/z |
+| `height`, `seaLevel` *(1.3)* | The world's height (512) and sea level |
 | `getBlock(x, y, z)` | World coordinates; air outside the chunk |
 | `setBlock(x, y, z, block)` | Only inside the chunk, never at y 0, never over the player's own edits |
 | `topY(x, z)`, `biome(x, z)` | As in `api.world` |
@@ -235,23 +483,57 @@ For bigger examples, see the 16 mods in [Blockhaven-Mods](https://github.com/Wil
 
 Game 2.4.0 stores each block in a world in 16 bits instead of 8, and has a much larger texture atlas:
 
-| | Game 2.2–2.3 | Game 2.4+ |
-| --- | --- | --- |
-| Mod blocks | 192 (ids 64–255) | about 49,000 (ids 64–255, then 16384–65535) |
-| Mod items | ids 1024–65535 | ids 1024–16383, then 65536 and up |
-| Mod textures | 144 | about 4,000 (the atlas has 4,096 tiles) |
+| | Game 2.2–2.3 | Game 2.4 | Game 2.5 |
+| --- | --- | --- | --- |
+| Mod blocks | 192 (ids 64–255) | about 49,000 (ids 64–255, then 16384–65535) | about 41,000 (ids 64–255, then 24576–65535) |
+| Mod items | ids 1024–65535 | ids 1024–16383, then 65536 and up | the same as 2.4 |
+| Mod textures | 144 | about 4,000 (the atlas has 4,096 tiles) | about 3,000 (the game's own textures use more of the atlas) |
 
 - Nothing changes for mods that use names. Existing ids keep their meaning, so worlds and saved inventories carry over.
 - Code that checked `id < 256` to spot a block should use `api.isBlock(id)`.
-- To use `api.isBlock`, declare `"modApi": "^1.2.0"` and `"gameVersions": ">=2.4.0"`. Mods asking for `^1.0.0` or `^1.1.0` still load in 2.4.
+- To use `api.isBlock`, declare `"modApi": "^1.2.0"` and `"gameVersions": ">=2.4.0"`. Mods asking for `^1.0.0` or `^1.1.0` still load in 2.4 and later.
+
+## What declaring 1.3 changes
+
+Game 2.5 has a taller world and more tool tiers. So that older mods keep working, the game checks which API a mod was written for. It reads the first version number in the mod's `modApi`: `"^1.3.0"` and `">=1.3.0"` mean 1.3; `"^1.2.0"` means 1.2. A mod with no `modApi` is read as written before 1.3.
+
+| | Written for 1.3 | Written before 1.3 |
+| --- | --- | --- |
+| Tool tiers | 1 wood, 2 stone, 3 copper, 4 bronze, 5 iron, 6 skyglass, 7 emberforged. A block's `tier` is 0–7, a tool's 1–7; anything else is an error | 1 wood, 2 stone, 3 skyglass. 3 and above mean skyglass (tier 6) |
+| Ore heights | Real heights: 1–495 (default 148 to 208). The world is 512 tall and sea level is 192 | Heights in the old 128-tall world, 1–127 (default 4 to 64). The game moves them up by 144, so 4–40 becomes 148–184 |
+| Shapeless recipes | A name must be a real block or item; air or an unknown number is an error. Counts are whole numbers 1–64, the output's at most its stack size | Air, or a number nothing uses: the mod still loads, but that recipe is left out and the game logs a warning. A missing or odd count becomes 1 |
+| An ore's `block` | Must be a block; an item is an error | Not checked |
+| A recipe with both `inputs` and `pattern` | Shaped: `inputs` is not used | Shapeless: `pattern` is ignored |
+| `full` on a block that is not a slab | An error | Ignored |
+| `armor` on an item | Makes armor; checked | Ignored: the item stays a plain item |
+
+Everything else new in 1.3 (shaped recipes, smelting, fuels, slabs, stairs, hoes, crops, achievements and the new calls) works the same whichever API a mod declares, and is checked the same way. The one exception is in the table: a recipe written before 1.3 is only shaped if it has no `inputs`. But only declare a lower API if the mod also runs without them on older games: see [versions.md](versions.md).
+
+## Differences in game 2.5
+
+These behave differently in 2.5 even though the API calls are the same. A mod that runs on several versions should cope with both.
+
+- **Biomes.** `api.world.biome` can return 31 keys instead of 9. The first nine are unchanged. There are also three underground biomes, read with `api.world.underBiome` *(1.3)*.
+- **Crafting grid.** Recipes are laid out in a grid. Every recipe from before 1.3 is shapeless. A shapeless recipe of more than four items needs a crafting table; one of more than nine is made from the recipe book, at a table. When two recipes take the same items, the grid makes the first and the book can make either ([details](#recipes)). A mod recipe that shares its layout with an earlier recipe can only be made from the recipe book; give it a layout of its own.
+- **`craft` and `smelt`** fire when the player takes the result, once the items have reached the cursor or the inventory.
+- **Buckets.** Pouring a bucket sends `blockPlaced` with the fluid's id. Scooping sends `bucketFilled`. Fluids never send `blockBroken`.
+- **Blocks with several forms.** A furnace, chest, door, trapdoor or ladder is several blocks, one per facing or state, each with its own id and name. For the first form (the one you hold), `api.world.nameOf` gives `FURNACE_N`, `CHEST_N`, `OAK_DOOR_LNLC`, `OAK_TRAPDOOR_BNC` or `LADDER_N`, not `FURNACE` and so on. `api.id('FURNACE')` and `api.id('OAK_DOOR')` still work: they give that same first form's id, which is also the one in your hand. To spot every form, compare `api.blocks.info(id).name` (all forms share the name, such as "Furnace"), not the id.
+- **Doors** are two blocks: the lower half (`OAK_DOOR_LNLC`) and the upper half above it (`OAK_DOOR_UNLC`). If `setBlock` places one half alone, or two halves of different doors, that half is removed at the next block update beside it. Place both halves.
+- **Light.** Closed doors, closed trapdoors and ladders let light through.
+- **Room.** About 41,000 mod blocks and about 3,000 mod textures fit, a little fewer than in 2.4.
+- **Achievements.** Mod armor, mod crops and mod seeds do not count towards the game's own achievements. Achievements, the game's and mods', are only earned in Survival. In Custom and Flat worlds some of the game's achievements cannot be earned.
+- **Creatures.** The API gives no access to creatures. `window.game` is not part of the API and can change in any version; a creature killed through it counts as the player's kill.
+- **Names are text.** Mod, block, item and achievement names are always shown as plain text, never as markup: `<b>Ruby</b>` shows those characters as they are.
 
 ## Vanilla names
 
-These names are the same in every game version; the only addition so far is the wall torches in 2.4.
+These names are the same in every game version from 2.2 to 2.4. 2.4 added the wall torches.
 
-**Blocks:** GRASS, DIRT, STONE, SAND, WATER, LOG, LEAVES, PLANKS, COBBLE, GLASS, SNOW, BRICK, ORE (skyglass ore), BEDROCK, CACTUS, LAMP, GRAVEL, COAL_ORE, BIRCH_LOG, BIRCH_LEAVES, PINE_LOG, PINE_LEAVES, RED_SAND, CLAY_ORANGE, CLAY_CREAM, CLAY_BROWN, ICE, SNOW_BLOCK, TALL_GRASS, FLOWER_RED, FLOWER_YELLOW, DEAD_BUSH, TORCH, and in game 2.4+ only WALL_TORCH_E, WALL_TORCH_W, WALL_TORCH_S, WALL_TORCH_N (a torch on the side of a block; they drop TORCH)
+**Blocks:** AIR, GRASS, DIRT, STONE, SAND, WATER, LOG, LEAVES, PLANKS, COBBLE, GLASS, SNOW, BRICK, ORE (skyglass ore), BEDROCK, CACTUS, LAMP, GRAVEL, COAL_ORE, BIRCH_LOG, BIRCH_LEAVES, PINE_LOG, PINE_LEAVES, RED_SAND, CLAY_ORANGE, CLAY_CREAM, CLAY_BROWN, ICE, SNOW_BLOCK, TALL_GRASS, FLOWER_RED, FLOWER_YELLOW, DEAD_BUSH, TORCH, and in game 2.4+ only WALL_TORCH_E, WALL_TORCH_W, WALL_TORCH_S, WALL_TORCH_N (a torch on the side of a block; they drop TORCH)
 
 **Items:** STICK, COAL, SHARD (skyglass shard), APPLE, MEAT_RAW, MEAT_COOKED, ESSENCE (gloom essence), PICK_WOOD, PICK_STONE, PICK_SKY, AXE_WOOD, AXE_STONE, AXE_SKY, SHOVEL_WOOD, SHOVEL_STONE, SHOVEL_SKY, SWORD_WOOD, SWORD_STONE, SWORD_SKY
+
+Game 2.5 keeps all of these and adds hundreds more (metals, woods, stones, doors, buckets and so on). The full list is in [`lib/vanilla-names.json`](../lib/vanilla-names.json); `bhmod validate` checks names against it. Use a 2.5 name only in a mod that declares 1.3, or check `api.apiVersion` first.
 
 ## Uninstalling mods
 

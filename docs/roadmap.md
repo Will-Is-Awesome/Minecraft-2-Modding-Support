@@ -19,13 +19,24 @@
 - A 4,096-tile texture atlas (about 4,000 tiles for mods)
 - `api.isBlock(id)`
 
+## Done (mod API 1.3, game 2.5.0)
+
+- Shaped recipes (`pattern` and `key`) beside the shapeless ones; furnace recipes and fuels
+- Slabs and stairs, armor, hoes and crops from mods
+- Mod achievements: register, grant and check, listed under Mods on the achievement screens
+- Biome lookups (`api.biomes`), the underground biomes, the world's height and sea level
+- `craft`, `smelt` and `bucketFilled` events; `chunkGenerated` gains `height` and `seaLevel`
+- Clear load errors that name the mod, section and field; a failed mod is removed whole
+- Mods written before 1.3 keep their tool tiers and ore heights in the taller world
+- `bhmod validate` knows 1.3 and every vanilla name in 2.5
+
 ## Done (launcher 0.2.0)
 
 - Modpacks: import a pack zip as an installation on a compatible game version, update it in place, remove it, or export an installation as a pack
 
 ## Next
 
-- **Mod API 1.3**: creature (mob) definitions, a player-damage event, custom sounds, tree hooks, block entities (per-block data without storage bookkeeping)
+- **A later mod API**: creature definitions and access to creatures, a player-damage event, custom sounds, tree hooks, block entities (per-block data without storage bookkeeping)
 - **In-game mod list** with details and error reasons
 - **Mod browser** in the launcher: a mod index (a JSON file like the version manifest) with search, install and update
 - **Hot reload** for folder mods while developing (`bhmod dev`)
