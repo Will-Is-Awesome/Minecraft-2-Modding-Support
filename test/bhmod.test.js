@@ -231,7 +231,7 @@ test('an old mod gets only warnings for a stray full, armor and a high tier', ()
   assert.deepStrictEqual(strict.errors, ['blocks.rock.full: only slabs have a full block', 'blocks.rock.tier: must be a whole number from 0 to 7']);
 });
 
-test('a vanilla output is capped at its stack limit', () => {
+test('a vanilla output above its stack limit is an error', () => {
   const r = check({ smelting: [{ input: 'GRAVEL', output: ['PICK_WOOD', 2] }] }, '^1.3.0');
   assert.deepStrictEqual(r.errors, ['smelting[0].output: must be a whole number from 1 to 1']);
   assert.deepStrictEqual(check({ smelting: [{ input: 'GRAVEL', output: ['COAL', 2] }] }, '^1.3.0').errors, []);
@@ -250,4 +250,26 @@ test('written for 1.3 is read as the game reads it: the first major.minor', () =
   assert.strictEqual(writtenBefore13('^2.0.0'), false);
   assert.strictEqual(writtenBefore13(undefined), true);
   assert.strictEqual(writtenBefore13('*'), true);
+});
+
+// ---------- fix wave: the game's whole-branch review ----------
+test('a 1.3 ore naming an item is an error; an old mod\'s is not', () => {
+  const c = { items: { gem: { name: 'Gem', texture: '#33aa66' } }, ores: [{ block: 'COAL' }, { block: 't_mod:gem' }, { block: 'COAL_ORE' }] };
+  assert.deepStrictEqual(check(c, '^1.3.0').errors, ['ores[0].block: must be a block', 'ores[1].block: must be a block']);
+  assert.deepStrictEqual(check(c, '^1.1.0').errors, []);
+});
+
+test('a 1.3 shapeless recipe\'s counts are whole numbers 1-64; an old mod\'s stay lenient', () => {
+  const c = { recipes: [
+    { output: ['DIRT', -5], inputs: [['STONE', -1]] },
+    { output: ['PICK_WOOD', 2], inputs: [['STONE', 1], ['SAND', 1.5]] },
+    { output: 'DIRT', inputs: [['STONE'], ['SAND', 64]] },
+  ] };
+  assert.deepStrictEqual(check(c, '^1.3.0').errors, [
+    'recipes[0].output: must be a whole number from 1 to 64',
+    'recipes[0].inputs[0]: must be a whole number from 1 to 64',
+    'recipes[1].output: must be a whole number from 1 to 1',
+    'recipes[1].inputs[1]: must be a whole number from 1 to 64',
+  ]);
+  assert.deepStrictEqual(check(c, '^1.2.0').errors, []);
 });

@@ -138,6 +138,8 @@ There are two kinds.
 
 An input may list alternatives: `[["LOG", "BIRCH_LOG", "PINE_LOG"], 1]` accepts any of them.
 
+In a mod that declares 1.3, every count is a whole number from 1 to 64, and the output's is at most its stack size; anything else (`-5`, `1.5`, `"2"`, a count of 2 for a tool) is an error. `["STONE"]` with no count means one. A mod written before 1.3 keeps the old reading, where a missing or odd count becomes 1.
+
 **Shaped** *(1.3)*: the items go in the places the pattern shows.
 
 ```json
@@ -145,7 +147,7 @@ An input may list alternatives: `[["LOG", "BIRCH_LOG", "PINE_LOG"], 1]` accepts 
 { "output": "my_mod:bone_hoe", "pattern": ["BB", " S", " S"], "key": { "B": "my_mod:bone", "S": "STICK" } }
 ```
 
-- `output`: a name, or `[name, count]`. The count is 1–64 and at most the output's stack size, so a tool's count is 1.
+- `output`: a name, or `[name, count]`. The count is 1–64 and at most the output's stack size, so a tool's count is 1. A count above the stack size is an error, not lowered to fit.
 - `pattern`: 1 to 3 rows of 1 to 3 characters. A space is an empty cell. No row or column at the edge may be all spaces.
 - `key`: each character in the pattern, and what goes there: a name, or a list of names (any of them), like `"P": ["PLANKS", "BIRCH_PLANKS", "PINE_PLANKS"]`. Every character in the pattern needs a key, and every key must be used.
 - A pattern also matches its mirror image, and it can sit anywhere in the grid.
@@ -164,7 +166,7 @@ How recipes reach the player:
 "fuels": [{ "item": "my_mod:dry_reed", "seconds": 16 }]
 ```
 
-- Smelting: `input` is a name or a list of names; `output` is a name or `[name, count]`, count 1–64 and at most the output's stack size.
+- Smelting: `input` is a name or a list of names; `output` is a name or `[name, count]`, count 1–64 and at most the output's stack size (a count above it is an error).
 - Fuels: `item` is a name; `seconds` is how long one burns, a whole number 1–3200. Coal burns for 64 seconds, and one item takes 8 seconds to smelt.
 - An input that already smelts into something keeps its result, and an item that is already a fuel keeps its time. The game skips your row and logs a warning.
 
@@ -174,7 +176,7 @@ Veins are placed in stone when chunks generate, after the vanilla ores.
 
 | Field | Default | Meaning |
 | --- | --- | --- |
-| `block` | | The ore block |
+| `block` | | The ore block. In a mod that declares 1.3 it must be a block: an item such as `COAL` is an error |
 | `veinsPerChunk` | `4` | 0–64 (in game 2.5, coal has 12, iron 15, skyglass 2) |
 | `minY` / `maxY` | `148` / `208` | Height range, 1–495; every ore block stays inside it. The world is 512 tall and sea level is 192. `minY` may not be above `maxY` |
 | `size` | `5` | Blocks per vein, 1–32 |
@@ -273,6 +275,8 @@ The module is loaded with `import()` from the mod's folder, so it can import its
 
 Names that point to things registered later in the same mod (for example a block that drops an item defined further down) are resolved after `init` finishes, so order within a mod doesn't matter. Things from *other* mods must come from a dependency, which loads first.
 
+Call the members marked *(1.3)* that add things (shaped recipes, `addSmelting`, `addFuel`, `crops.register`, `achievements.register`) while the mod loads: in `init`, or in something `init` awaits. Called later, from `ready` or a timer, they throw `<mod id>: <section>: register while the mod loads` and add nothing. The older members keep how they behaved before.
+
 The 1.3 members in code (in a mod whose id is `my_mod`):
 
 ```js
@@ -301,11 +305,11 @@ export default function init(api) {
 | `blockPlaced` | `{ x, y, z, id }` | The player placed a block, or poured a bucket (`id` is the fluid) |
 | `useItem` *(1.1)* | `{ item, count, hit, preventDefault }` | The player pressed right-click. `item` is the held id or `null`; `hit` is `{ x, y, z, id, normal }` for the block looked at, or `null`. Call `preventDefault()` to stop the normal place/eat for this click |
 | `chunkGenerated` *(1.1)* | see [World generation](#world-generation-11) | A new chunk is being decorated |
-| `craft` *(1.3)* | `{ id, count }` | The player took a crafting result: from the grid, or straight from the recipe book |
-| `smelt` *(1.3)* | `{ id, count }` | The player took items out of a furnace's output |
+| `craft` *(1.3)* | `{ id, count }` | The player took a crafting result (from the grid, or straight from the recipe book), and it has reached the cursor or the inventory |
+| `smelt` *(1.3)* | `{ id, count }` | The player took items out of a furnace's output, and they have reached the cursor or the inventory |
 | `bucketFilled` *(1.3)* | `{ x, y, z, id, item }` | The player scooped a fluid with a bucket. `id` is the fluid's block, `item` the filled bucket |
 
-`craft` and `smelt` fire when the player takes the result, not when it appears. All events are sent in every game mode. A handler that throws is disabled, and an error is logged.
+`craft` and `smelt` fire when the player takes the result, not when it appears, and only once the items have reached the player: in a handler, `api.player.count(id)` already includes a result shift-clicked into the inventory, and items the handler gives cannot take the result's place. One event is sent per take, with the count taken. All events are sent in every game mode. A handler that throws is disabled, and an error is logged.
 
 ```js
 api.events.on('craft', ({ id, count }) => {
@@ -328,7 +332,7 @@ If a mod gives the game something it can't use, the mod fails to load. The error
 
 For example `my_mod: recipes[1].key.Q: Unknown block/item "nope"` or `my_mod: crops.tidereed.stages: must be 2 to 8 textures`. `n` counts that mod's rows from 0, the `content.json` ones first, then the calls from `init`; shapeless and shaped recipes are counted together.
 
-A mod that fails is removed whole: everything it had registered (blocks, items, recipes, smelting, fuels, ores, crops, achievements and event handlers) is taken out again, and the other mods still load. The title screen says how many mods failed and names them. If `init` throws, the same happens.
+A mod that fails is removed whole: everything it had registered (blocks, items, recipes, smelting, fuels, ores, crops, achievements and event handlers) is taken out again, and the other mods still load. The title screen says how many mods failed and names them. If `init` throws, the same happens. Its `api` then stops working: anything that registers or listens (`blocks.register`, `items.register`, `crops.register`, `recipes.add`, `addSmelting`, `addFuel`, `worldgen.addOre`, `achievements.register`, `achievements.grant`, `events.on`), called from a timer the mod started for example, throws `<mod id>: this mod failed to load`.
 
 Run `bhmod validate` before you pack: it finds most of these mistakes without starting the game.
 
@@ -497,7 +501,8 @@ Game 2.5 has a taller world and more tool tiers. So that older mods keep working
 | --- | --- | --- |
 | Tool tiers | 1 wood, 2 stone, 3 copper, 4 bronze, 5 iron, 6 skyglass, 7 emberforged. A block's `tier` is 0–7, a tool's 1–7; anything else is an error | 1 wood, 2 stone, 3 skyglass. 3 and above mean skyglass (tier 6) |
 | Ore heights | Real heights: 1–495 (default 148 to 208). The world is 512 tall and sea level is 192 | Heights in the old 128-tall world, 1–127 (default 4 to 64). The game moves them up by 144, so 4–40 becomes 148–184 |
-| Shapeless recipes | A name must be a real block or item; air or an unknown number is an error | Air, or a number nothing uses: the mod still loads, but that recipe is left out and the game logs a warning |
+| Shapeless recipes | A name must be a real block or item; air or an unknown number is an error. Counts are whole numbers 1–64, the output's at most its stack size | Air, or a number nothing uses: the mod still loads, but that recipe is left out and the game logs a warning. A missing or odd count becomes 1 |
+| An ore's `block` | Must be a block; an item is an error | Not checked |
 | A recipe with both `inputs` and `pattern` | Shaped: `inputs` is not used | Shapeless: `pattern` is ignored |
 | `full` on a block that is not a slab | An error | Ignored |
 | `armor` on an item | Makes armor; checked | Ignored: the item stays a plain item |
@@ -510,7 +515,7 @@ These behave differently in 2.5 even though the API calls are the same. A mod th
 
 - **Biomes.** `api.world.biome` can return 31 keys instead of 9. The first nine are unchanged. There are also three underground biomes, read with `api.world.underBiome` *(1.3)*.
 - **Crafting grid.** Recipes are laid out in a grid. Every recipe from before 1.3 is shapeless. A shapeless recipe of more than four items needs a crafting table; one of more than nine is made from the recipe book, at a table. When two recipes take the same items, the grid makes the first and the book can make either ([details](#recipes)). A mod recipe that shares its layout with an earlier recipe can only be made from the recipe book; give it a layout of its own.
-- **`craft` and `smelt`** fire when the player takes the result.
+- **`craft` and `smelt`** fire when the player takes the result, once the items have reached the cursor or the inventory.
 - **Buckets.** Pouring a bucket sends `blockPlaced` with the fluid's id. Scooping sends `bucketFilled`. Fluids never send `blockBroken`.
 - **Blocks with several forms.** A furnace, chest, door, trapdoor or ladder is several blocks, one per facing or state, each with its own id and name. For the first form (the one you hold), `api.world.nameOf` gives `FURNACE_N`, `CHEST_N`, `OAK_DOOR_LNLC`, `OAK_TRAPDOOR_BNC` or `LADDER_N`, not `FURNACE` and so on. `api.id('FURNACE')` and `api.id('OAK_DOOR')` still work: they give that same first form's id, which is also the one in your hand. To spot every form, compare `api.blocks.info(id).name` (all forms share the name, such as "Furnace"), not the id.
 - **Doors** are two blocks: the lower half (`OAK_DOOR_LNLC`) and the upper half above it (`OAK_DOOR_UNLC`). If `setBlock` places one half alone, or two halves of different doors, that half is removed at the next block update beside it. Place both halves.
