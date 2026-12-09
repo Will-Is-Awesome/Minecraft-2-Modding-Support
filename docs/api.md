@@ -103,7 +103,7 @@ A slab or stairs block cannot be `transparent` and cannot have `gravity`.
 | --- | --- |
 | `mod:key` (upright), `mod:key~x` (lying east–west), `mod:key~z` (lying north–south) | the upright one |
 
-As with stairs, only the upright form is in the creative palette, and every form drops it.
+As with stairs, only the upright form is in the creative palette, and every form drops it. `api.blocks.info` reports a pillar's `shape` as `cube`, since it is drawn and collides as one.
 
 #### Furnaces and storage blocks *(1.4)*
 
@@ -134,7 +134,7 @@ The screen's title is the block's `name`. Both kinds are always `interactive`. A
 | `stack` | `64` | Max stack size (tools and armor are always 1) |
 | `food` | | Hunger restored; makes the item edible |
 | `saturation` | `food × 0.6` | Saturation restored |
-| `returns` *(1.4)* | | Food only: the item left behind when one is eaten, e.g. `"BOWL"`. It goes into the emptied slot, or into the inventory, or drops at the player's feet |
+| `returns` *(1.4)* | | The item left behind when one is used up, e.g. `"BOWL"`. For a food: when one is eaten, it goes into the emptied slot, or into the inventory, or drops at the player's feet. For a fuel: when one burns, it is left in the furnace's fuel slot, as a Lava Bucket leaves its bucket; such a fuel only lights one at a time, so give it a stack size of 1 |
 | `tool` | | `{ type, tier, speed, durability, damage }`: `type` is `pickaxe`, `axe`, `shovel`, `sword` or `hoe` *(1.3)*; `tier` as for blocks (1–7 in 1.3). The game's own speeds go 2, 4, 5, 6, 7, 8, 10 and durabilities 60, 132, 200, 320, 480, 900, 1600 (wood to emberforged) |
 | `armor` *(1.3)* | | `{ slot, points, durability }` (below) |
 | `creative` | `true` | Show in the creative palette |
@@ -254,7 +254,7 @@ Each stage is a block: `mod:key` is the first, then `mod:key~1`, `mod:key~2` and
 
 Here the ripe stage is `my_mod:tidereed~2`.
 
-The wild form *(1.4)* is a plant that stands on grass or dirt, never grows, and drops `wildDrops`: something to find in the world before the player has seeds. The game does not scatter it by itself; place it from [`chunkGenerated`](#world-generation-11), choosing where it grows.
+The wild form *(1.4)* is a plant that stands on top of any solid block (grass is where it looks at home), never grows, and drops `wildDrops`: something to find in the world before the player has seeds. The game does not scatter it by itself; place it from [`chunkGenerated`](#world-generation-11), choosing where it grows.
 
 ### Achievements *(1.3)*
 
@@ -391,7 +391,7 @@ These need a loaded world: call them from `ready` or any later event. Before tha
 | `getBlock(x, y, z)` | Block id (0 = air; also 0 in chunks that are not loaded) |
 | `isLoaded(x, z)` | Whether the chunk holding this column is loaded |
 | `setBlock(x, y, z, block, { events })` | Set a block; saved with the world. Returns `true` if it changed. `events: true` *(1.4)* sends `blockBroken` and `blockPlaced` ([below](#events-from-scripts-14)) |
-| `breakBlock(x, y, z, { drops = true, tool, events })` | Break like the player: particles, sound and drops. *(1.4)* `tool: 'held'` drops only what the player's held tool can harvest (a pickaxe for stone, and so on) and wears it by one in Survival. `events: true` sends `blockBroken` |
+| `breakBlock(x, y, z, { drops = true, tool, events })` | Break like the player: particles, sound and drops. *(1.4)* `tool: 'held'` drops only what the player's held tool can harvest (a pickaxe for stone, and so on) and, in Survival, wears it by one, except on blocks that break instantly (hardness 0). `events: true` sends `blockBroken` |
 | `placeBlock(x, y, z, item, { face, facing })` *(1.4)* | Place an item's block as the player would ([below](#placing-as-the-player-14)). Returns `true` if placed |
 | `container(x, y, z)` *(1.4)* | The items in a chest, furnace, or mod storage or furnace block, or `null` ([below](#containers-14)) |
 | `dropItem(x, y, z, item, count)` | Drop an item stack into the world |
@@ -439,7 +439,7 @@ for (const key of api.biomes.keys) {
 | `teleport(x, y, z)` | Move the player (feet position); velocity and fall damage are reset |
 | `raycast(reach = 5)` | Block looked at within `reach` (max 64): `{ x, y, z, id, normal }` or `null` |
 | `stats()` | `{ health, hunger, saturation, air, mode, onGround, sneaking, velocity }` |
-| `heal(n)`, `feed(food, saturation)`, `damage(n)` | Change health and hunger. *(1.4)* `damage(n, { cause })` with `cause` one of `'mob'`, `'fall'`, `'lava'` or `'cactus'` lets worn armor soften the hit and wear, as the game's own hits of that kind do. Without a cause, armor plays no part |
+| `heal(n)`, `feed(food, saturation)`, `damage(n)` | Change health and hunger. *(1.4)* `damage(n, { cause })` with `cause` one of `'mob'`, `'fall'`, `'lava'` or `'cactus'` lets worn armor soften the hit and wear, as the game's own hits of that kind do. Without a cause, armor plays no part. Like other hits, it does nothing during the moment of protection after the player was last hurt |
 | `armor()` *(1.4)* | What the player wears: `{ helmet, chestplate, leggings, boots }`, each `{ id, count, durability }` (durability left, or `null` for a piece that does not wear) or `null` |
 | `heldItem()` | `{ id, count, slot }` of the selected hotbar stack, or `null` |
 | `count(item)` | How many the player carries |
@@ -459,7 +459,7 @@ for (const key of api.biomes.keys) {
 The 1.4 fields of `api.blocks.info`, for the game's blocks and every mod's:
 
 - `interactive`: `true` for a block that does something when right-clicked or that its mod tracks: crafting tables, furnaces, chests, doors, and mod blocks marked `interactive`, `furnace` or `storage`.
-- `item`: the id of the item that places it, which is what picking the block gives. For `FURNACE_E` it is the Furnace; for a crop stage, the seed.
+- `item`: the id of the item picking the block gives, which is almost always the item that places it: for `FURNACE_E` the Furnace, for a crop stage or a wild form the seed. A few of the game's blocks give something else, as picking them does in play: Grass gives Dirt.
 - `crop`: `null`, or for a crop stage `{ key, stage, stages, next, first, seed, ripe }`: the crop's key, this stage (from 0) and how many there are, the block it grows into (`null` on the last stage), the first stage's block, the seed item, and whether it is ripe. A wild form gives `{ key, wild: true, first, seed }`.
 
 ### `api.achievements` *(1.3)*
@@ -571,7 +571,7 @@ Use memory for small facts about one block (an owner, a mode, a count). For list
 | `add(item, n = 1, slot)` | Put items in; returns how many did not fit |
 | `take(item, n = 1, slot)` | Take items out; returns how many it took |
 
-On a chest or storage block, leave `slot` out: `add` tops up matching stacks first, then fills empty slots; `take` empties from the last slot backwards. On a furnace, `slot` is `'input'`, `'fuel'` or `'output'`; without it, `add` fills the input and `take` draws from the output, the way a machine feeding the furnace would. A screen the player has open on that block shows the change at once.
+On a chest or storage block, leave `slot` out: `add` tops up matching stacks first, then fills empty slots; `take` empties from the last slot backwards. On a furnace, `slot` is `'input'`, `'fuel'` or `'output'`; without it, `add` fills the input and `take` draws from the output, the way a machine feeding the furnace would. A screen the player has open on that block shows the change at once. A new tool or armor piece goes in unworn, and does not stack. `add` refuses something that is not an item (air, for example) with `world.container.add: not an item`. Once the block is broken or replaced, the object you hold no longer works: `add` returns `n`, `take` returns 0 and `slots()` is empty; call `container` again for whatever stands there now.
 
 ```js
 // Every few seconds, move cooked food from the furnace below into the crate above it.
@@ -603,7 +603,7 @@ These events reach only mods that declare 1.4 or later. A mod written for 1.3 or
 `api.keys.register(name, defaultKey, fn)` adds a key to **Settings → Controls**, under a **Mods** heading, where the player can rebind it. It is saved with the player's other settings.
 
 - `name`: 1–40 characters, shown in Controls. A mod can have 16 keys.
-- `defaultKey`: a key code such as `'KeyM'`, `'KeyG'` or `'Digit7'` (as in a browser `KeyboardEvent.code`), or `''` for none. If the game or a mod loaded earlier already uses that key, yours starts unbound, and the player can choose one.
+- `defaultKey`: a key code such as `'KeyM'`, `'KeyG'` or `'Numpad1'` (as in a browser `KeyboardEvent.code`), or `''` for none. Your key starts unbound, for the player to choose, if the game or a mod loaded earlier already uses it, or if it is one the player can't bind (the hotbar digits 1 to 9, Escape, F11) or R (which also sprints). Left and right Shift, Ctrl, Alt and Meta count as one key.
 - `fn()` runs on each press while the player is playing: not in a screen or a menu. A `fn` that throws is turned off and an error is logged.
 - Call it while the mod loads (in `init`).
 
@@ -632,7 +632,7 @@ export default function init(api) {
 
 ### What declaring 1.4 changes
 
-A mod that declares `"modApi"` below 1.4 gets exactly what game 2.5.0 gave it. The 1.4 fields `furnace`, `storage`, `interactive`, `returns`, `deep` (ores) and `wild` / `wildDrops` (crops) are ignored, `"shape": "pillar"` is an error, and script events with `by` are never sent to it. The new calls (`armor()`, `placeBlock`, `container`, `memory`, `panel`, `keys` and the others) are there for every mod, but only a mod that declares 1.4 can count on them; on game 2.5.0 they are missing. `bhmod validate` warns "needs mod API 1.4" when an older mod uses a 1.4 field.
+A mod that declares `"modApi"` below 1.4 gets exactly what game 2.5.0 gave it. The 1.4 fields `furnace`, `storage`, `interactive`, `returns`, `deep` (ores) and `wild` / `wildDrops` (crops) are ignored, `"shape": "pillar"` is an error, and script events with `by` are never sent to it. The options added to older calls are ignored for it, as 2.5.0 ignored them: `setBlock`'s and `breakBlock`'s `events` and `tool`, and `damage`'s `cause`. The new calls (`armor()`, `placeBlock`, `container`, `memory`, `panel`, `keys` and the others) are there for every mod, but only a mod that declares 1.4 can count on them; on game 2.5.0 they are missing. `bhmod validate` warns "needs mod API 1.4" when an older mod uses a 1.4 field.
 
 ## Mod API 1.2: more room
 

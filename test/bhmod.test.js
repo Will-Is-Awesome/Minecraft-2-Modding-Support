@@ -301,7 +301,10 @@ test('content.json takes the 1.4 keys, and warns that the game ignores them belo
   for (const part of ['blocks.oven.furnace', 'blocks.oven.textures.front', 'blocks.oven.textures.frontLit', 'blocks.crate.storage', 'blocks.altar.interactive',
     'items.stew.returns', 'ores[0].deep', 'crops.bush.wild', 'crops.bush.wildDrops']) {
     assert.ok(r.warnings.some((w) => w.startsWith(part) && NEEDS_14.test(w) && w.includes('ignored unless "modApi" starts at 1.4')), `${part}\n${r.warnings.join('\n')}`);
-  }
+  }  // A front on a block that is neither a furnace nor storage is not used.
+  const c = content14();
+  c.blocks.altar.textures = { all: '#777777', front: '#aa0000', frontLit: '#ff0000' };
+  assert.deepStrictEqual(check(c, '^1.4.0').warnings, ['blocks.altar.textures.front: only used by a furnace or storage block; ignored here', 'blocks.altar.textures.frontLit: only used by a furnace block; ignored here']);
 });
 
 test('1.4 keys checked as the game checks them', () => {
