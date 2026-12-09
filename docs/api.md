@@ -1,4 +1,4 @@
-# Mod API 1.3
+# Mod API 1.4
 
 A mod adds things with `content.json`, with code in `main.js`, or with both. Everything below can be done from either, except events and the running-game calls, which need code.
 
@@ -10,8 +10,9 @@ Each game version brings a mod API version. Each one only adds things, so a mod 
 | 2.3 | 1.1 | The running world and player, item use, chunk generation, UI, storage ([below](#mod-api-11-the-running-game)) | `"modApi": "^1.1.0"`, `"gameVersions": ">=2.3.0"` |
 | 2.4 | 1.2 | Room for many more blocks and textures; `api.isBlock` ([below](#mod-api-12-more-room)) | `"modApi": "^1.2.0"`, `"gameVersions": ">=2.4.0"` |
 | 2.5 | 1.3 | Shaped recipes, smelting, fuels, slabs, stairs, armor, hoes, crops, achievements, biome lookups, world height ([below](#what-declaring-13-changes)) | `"modApi": "^1.3.0"`, `"gameVersions": ">=2.5.0"` |
+| 2.5.1 | 1.4 | Pillars, mod furnaces and storage blocks, block memory, deep ores, wild crops, foods that leave a container; a HUD panel and keys; armor, smelting and crop lookups; placing and breaking as the player ([below](#mod-api-14-machines-memory-and-the-hud)) | `"modApi": "^1.4.0"`, `"gameVersions": ">=2.5.1"` |
 
-Things marked *(1.3)* need game 2.5. Making a mod for an older game, or one mod that runs on all of them: see [Making mods for older game versions](versions.md).
+Things marked *(1.3)* need game 2.5; things marked *(1.4)* need game 2.5.1. Making a mod for an older game, or one mod that runs on all of them: see [Making mods for older game versions](versions.md).
 
 ## Names and ids
 
@@ -38,7 +39,7 @@ A texture is either:
                     { "output": ["<name>", count], "pattern": ["…", …], "key": { "<char>": "<name>" } } ],
   "smelting":     [ { "input": "<name>", "output": "<name>" } ],
   "fuels":        [ { "item": "<name>", "seconds": 10 } ],
-  "ores":         [ { "block": "<name>", "veinsPerChunk": 3, "minY": 150, "maxY": 190, "size": 4 } ],
+  "ores":         [ { "block": "<name>", "veinsPerChunk": 3, "minY": 150, "maxY": 190, "size": 4, "deep": "<name>" } ],
   "crops":        { "<key>": { …crop… } },
   "achievements": { "<key>": { "name": "…", "hint": "…" } }
 }
@@ -54,8 +55,8 @@ Schema: [`schemas/content.schema.json`](../schemas/content.schema.json).
 | --- | --- | --- |
 | `name` | key | Display name |
 | `texture` | magenta | One texture for all faces |
-| `textures` | | `{ all, top, side, bottom }`: per face (missing faces fall back to `all`; `bottom` falls back to `top`) |
-| `shape` | `cube` | `cube`; `cross` for plants (not solid; needs grass, dirt or sand below); `slab` or `stairs` *(1.3)* |
+| `textures` | | `{ all, top, side, bottom }`: per face (missing faces fall back to `all`; `bottom` falls back to `top`). *(1.4)* `front` and `frontLit` for furnace and storage blocks (below) |
+| `shape` | `cube` | `cube`; `cross` for plants (not solid; needs grass, dirt or sand below); `slab` or `stairs` *(1.3)*; `pillar` *(1.4)* |
 | `full` *(1.3)* | | Slabs only: the full cube block two halves make (below) |
 | `hardness` | `1` | Mining time factor (stone is 1.5; `-1` = unbreakable) |
 | `tool` | none | `pickaxe`, `axe`, `shovel` or `sword`: mines faster with it |
@@ -67,6 +68,9 @@ Schema: [`schemas/content.schema.json`](../schemas/content.schema.json).
 | `sound` | `stone` | `stone`, `dirt`, `grass`, `sand`, `wood`, `glass` or `snow` |
 | `drops` | itself | `null` (nothing), a name, or `[[name, count], …]` |
 | `creative` | `true` | Show in the creative palette |
+| `interactive` *(1.4)* | `false` | Marks a block that does something when right-clicked, or that its mod keeps track of. `api.blocks.info` reports it, so other mods can leave it alone |
+| `furnace` *(1.4)* | `false` | Works as a furnace (below) |
+| `storage` *(1.4)* | `false` | Holds items behind the chest screen (below) |
 
 #### Slabs and stairs *(1.3)*
 
@@ -91,6 +95,36 @@ With `full`, two halves of the slab placed in one cell join into that block. It 
 
 A slab or stairs block cannot be `transparent` and cannot have `gravity`.
 
+#### Pillars *(1.4)*
+
+`"shape": "pillar"` makes a block that lies along the side it is placed against, like a log: placed on the ground it stands upright, placed against a wall it lies on its side. The `top` texture is on its two ends and the `side` texture runs along its length.
+
+| Blocks made | The one you get back |
+| --- | --- |
+| `mod:key` (upright), `mod:key~x` (lying east–west), `mod:key~z` (lying north–south) | the upright one |
+
+As with stairs, only the upright form is in the creative palette, and every form drops it. `api.blocks.info` reports a pillar's `shape` as `cube`, since it is drawn and collides as one.
+
+#### Furnaces and storage blocks *(1.4)*
+
+With `"furnace": true` a block works like the game's Furnace: right-click opens the Furnace screen, it smelts everything the game and mods can smelt with every fuel, at the same speed, and breaking it drops what it holds. It turns its front towards the player who places it, and while it burns it shows `textures.frontLit` and gives light 13 (or its own `light`, if higher).
+
+| Blocks made | The one you get back |
+| --- | --- |
+| `mod:key` (facing north), `mod:key~e`, `mod:key~s`, `mod:key~w`; while burning `mod:key~lit`, `mod:key~lit_e`, `mod:key~lit_s`, `mod:key~lit_w` | the one facing north |
+
+With `"storage": true` a block holds 27 stacks behind the chest screen, keeps them with the world and drops them when broken. If `textures.front` is given, it turns its front towards the player like a furnace (forms `mod:key`, `~e`, `~s`, `~w`); without it, it is one block.
+
+The screen's title is the block's `name`. Both kinds are always `interactive`. A furnace or storage block must be a `cube`, and a block cannot be both.
+
+```json
+"blocks": {
+  "kiln": { "name": "Clay Kiln", "furnace": true, "textures": { "all": "#9a6a4a", "front": "#4a2a1a", "frontLit": "#e8902a" }, "hardness": 3, "tool": "pickaxe" },
+  "crate": { "name": "Crate", "storage": true, "textures": { "all": "#a8844e", "front": "#7a5a30" }, "tool": "axe" },
+  "column": { "name": "Chalk Column", "shape": "pillar", "textures": { "top": "#d8d0c0", "side": "#e8e4dc" }, "tool": "pickaxe" }
+}
+```
+
 ### Items
 
 | Field | Default | Meaning |
@@ -100,6 +134,7 @@ A slab or stairs block cannot be `transparent` and cannot have `gravity`.
 | `stack` | `64` | Max stack size (tools and armor are always 1) |
 | `food` | | Hunger restored; makes the item edible |
 | `saturation` | `food × 0.6` | Saturation restored |
+| `returns` *(1.4)* | | The item left behind when one is used up, e.g. `"BOWL"`. For a food: when one is eaten, it goes into the emptied slot, or into the inventory, or drops at the player's feet. For a fuel: when one burns, it is left in the furnace's fuel slot, as a Lava Bucket leaves its bucket; such a fuel only lights one at a time, so give it a stack size of 1 |
 | `tool` | | `{ type, tier, speed, durability, damage }`: `type` is `pickaxe`, `axe`, `shovel`, `sword` or `hoe` *(1.3)*; `tier` as for blocks (1–7 in 1.3). The game's own speeds go 2, 4, 5, 6, 7, 8, 10 and durabilities 60, 132, 200, 320, 480, 900, 1600 (wood to emberforged) |
 | `armor` *(1.3)* | | `{ slot, points, durability }` (below) |
 | `creative` | `true` | Show in the creative palette |
@@ -180,6 +215,7 @@ Veins are placed in stone when chunks generate, after the vanilla ores.
 | `veinsPerChunk` | `4` | 0–64 (in game 2.5, coal has 12, iron 15, skyglass 2) |
 | `minY` / `maxY` | `148` / `208` | Height range, 1–495; every ore block stays inside it. The world is 512 tall and sea level is 192. `minY` may not be above `maxY` |
 | `size` | `5` | Blocks per vein, 1–32 |
+| `deep` *(1.4)* | | A block placed instead of `block` wherever the vein runs through Deepstone, as the game's ores have deep forms |
 
 Those heights are for a mod that declares 1.3. A mod written for an older API gives heights in the old 128-tall world (1–127, default 4 to 64); the game moves them up by 144. See [What declaring 1.3 changes](#what-declaring-13-changes).
 
@@ -196,6 +232,8 @@ A crop is planted from a seed item on farmland and grows through stages, like wh
 | `seed` | | An item of this mod. Using it on farmland plants the crop |
 | `drops` | | What the ripe stage drops: `[[name, min, max], …]`. Each gives a random count from `min` to `max` (whole numbers 0–64); `max` defaults to `min` |
 | `youngDrops` | one seed | What the other stages drop, in the same form. `[]` drops nothing |
+| `wild` *(1.4)* | | A texture: also makes a wild form, `mod:key~wild` (below) |
+| `wildDrops` *(1.4)* | the ripe `drops` | What the wild form drops, in the same form |
 
 Each stage is a block: `mod:key` is the first, then `mod:key~1`, `mod:key~2` and so on. The crop grows on farmland in light, at the same rate as the game's crops. The seed must be an item of this mod, and one seed plants one crop.
 
@@ -215,6 +253,8 @@ Each stage is a block: `mod:key` is the first, then `mod:key~1`, `mod:key~2` and
 ```
 
 Here the ripe stage is `my_mod:tidereed~2`.
+
+The wild form *(1.4)* is a plant that stands on top of any solid block (grass is where it looks at home), never grows, and drops `wildDrops`: something to find in the world before the player has seeds. The game does not scatter it by itself; place it from [`chunkGenerated`](#world-generation-11), choosing where it grows.
 
 ### Achievements *(1.3)*
 
@@ -253,7 +293,7 @@ The module is loaded with `import()` from the mod's folder, so it can import its
 
 | Member | Description |
 | --- | --- |
-| `api.apiVersion` | `"1.3.0"` (`"1.2.0"` in game 2.4, `"1.1.0"` in 2.3, `"1.0.0"` in 2.2) |
+| `api.apiVersion` | `"1.4.0"` (`"1.3.0"` in game 2.5.0, `"1.2.0"` in game 2.4, `"1.1.0"` in 2.3, `"1.0.0"` in 2.2) |
 | `api.mod` | `{ id, name, version }` of your mod |
 | `api.host` | `{ playerName, gameVersion }` when started by the launcher, else `null` |
 | `api.log(...)`, `api.warn(...)` | Console output, prefixed with your mod id |
@@ -266,11 +306,14 @@ The module is loaded with `import()` from the mod's folder, so it can import its
 | `api.recipes.add(recipe)` | Same shapes as content.json recipes, shapeless or shaped |
 | `api.recipes.addSmelting({ input, output })` *(1.3)* | Same shape as a content.json `smelting` row |
 | `api.recipes.addFuel({ item, seconds })` *(1.3)* | Same shape as a content.json `fuels` row |
+| `api.recipes.smeltResult(item)` *(1.4)* | What one of the item smelts into, from the game's and every mod's rows: `[id, count]`, or `null` |
+| `api.recipes.fuelTime(item)` *(1.4)* | How many seconds the item burns in a furnace, or 0 |
 | `api.crops.register(key, def)` *(1.3)* | Same fields as content.json crops; returns the first stage's id |
 | `api.achievements.register(key, def)` *(1.3)* | Same fields as content.json achievements; returns `"mod:key"` |
 | `api.achievements.grant(key)`, `api.achievements.has(key)` *(1.3)* | Earn one, or ask if it is earned ([below](#apiachievements-13)) |
 | `api.worldgen.addOre(ore)` | Same shape as content.json ores |
 | `api.biomes` *(1.3)* | The biomes ([below](#apibiomes-13)) |
+| `api.keys.register(name, defaultKey, fn)` *(1.4)* | A key the player can rebind ([below](#apikeys-14)) |
 | `api.events.on(event, fn)` | Subscribe to a game event (below) |
 
 Names that point to things registered later in the same mod (for example a block that drops an item defined further down) are resolved after `init` finishes, so order within a mod doesn't matter. Things from *other* mods must come from a dependency, which loads first.
@@ -301,15 +344,16 @@ export default function init(api) {
 | --- | --- | --- |
 | `ready` | `{}` | The world has loaded |
 | `tick` | `{ dt }` | Every frame while playing (not paused); `dt` in seconds |
-| `blockBroken` | `{ x, y, z, id }` | The player broke a block |
-| `blockPlaced` | `{ x, y, z, id }` | The player placed a block, or poured a bucket (`id` is the fluid) |
-| `useItem` *(1.1)* | `{ item, count, hit, preventDefault }` | The player pressed right-click. `item` is the held id or `null`; `hit` is `{ x, y, z, id, normal }` for the block looked at, or `null`. Call `preventDefault()` to stop the normal place/eat for this click |
+| `blockBroken` | `{ x, y, z, id, by }` | The player broke a block. *(1.4)* Also a mod's script, when it asks to send events ([below](#events-from-scripts-14)); `by` is that mod's id, or `null` for the player |
+| `blockPlaced` | `{ x, y, z, id, by }` | The player placed a block, or poured a bucket (`id` is the fluid). `by` *(1.4)* as for `blockBroken` |
+| `useItem` *(1.1)* | `{ item, count, hit, preventDefault, defaultPrevented }` | The player pressed right-click. `item` is the held id or `null`; `hit` is `{ x, y, z, id, normal }` for the block looked at, or `null`. Call `preventDefault()` to stop the normal place/eat for this click. `defaultPrevented` *(1.4)* is `true` once an earlier listener called it |
 | `chunkGenerated` *(1.1)* | see [World generation](#world-generation-11) | A new chunk is being decorated |
 | `craft` *(1.3)* | `{ id, count }` | The player took a crafting result (from the grid, or straight from the recipe book), and it has reached the cursor or the inventory |
 | `smelt` *(1.3)* | `{ id, count }` | The player took items out of a furnace's output, and they have reached the cursor or the inventory |
 | `bucketFilled` *(1.3)* | `{ x, y, z, id, item }` | The player scooped a fluid with a bucket. `id` is the fluid's block, `item` the filled bucket |
+| `armorChanged` *(1.4)* | `{ helmet, chestplate, leggings, boots }`, as [`api.player.armor()`](#apiplayer) | The pieces the player wears changed: put on, taken off, or worn out |
 
-`craft` and `smelt` fire when the player takes the result, not when it appears, and only once the items have reached the player: in a handler, `api.player.count(id)` already includes a result shift-clicked into the inventory, and items the handler gives cannot take the result's place. One event is sent per take, with the count taken. All events are sent in every game mode. A handler that throws is disabled, and an error is logged.
+`craft` and `smelt` fire when the player takes the result, not when it appears, and only once the items have reached the player: in a handler, `api.player.count(id)` already includes a result shift-clicked into the inventory, and items the handler gives cannot take the result's place. One event is sent per take, with the count taken. All events are sent in every game mode. Listeners are called last-registered first, so a mod hears a `useItem` before the mods it depends on. A handler that throws is disabled, and an error is logged.
 
 ```js
 api.events.on('craft', ({ id, count }) => {
@@ -346,8 +390,10 @@ These need a loaded world: call them from `ready` or any later event. Before tha
 | --- | --- |
 | `getBlock(x, y, z)` | Block id (0 = air; also 0 in chunks that are not loaded) |
 | `isLoaded(x, z)` | Whether the chunk holding this column is loaded |
-| `setBlock(x, y, z, block)` | Set a block; saved with the world. Returns `true` if it changed |
-| `breakBlock(x, y, z, { drops = true })` | Break like the player: particles, sound and drops |
+| `setBlock(x, y, z, block, { events })` | Set a block; saved with the world. Returns `true` if it changed. `events: true` *(1.4)* sends `blockBroken` and `blockPlaced` ([below](#events-from-scripts-14)) |
+| `breakBlock(x, y, z, { drops = true, tool, events })` | Break like the player: particles, sound and drops. *(1.4)* `tool: 'held'` drops only what the player's held tool can harvest (a pickaxe for stone, and so on) and, in Survival, wears it by one, except on blocks that break instantly (hardness 0). `events: true` sends `blockBroken` |
+| `placeBlock(x, y, z, item, { face, facing })` *(1.4)* | Place an item's block as the player would ([below](#placing-as-the-player-14)). Returns `true` if placed |
+| `container(x, y, z)` *(1.4)* | The items in a chest, furnace, or mod storage or furnace block, or `null` ([below](#containers-14)) |
 | `dropItem(x, y, z, item, count)` | Drop an item stack into the world |
 | `topY(x, z)` | Height of the highest solid block |
 | `biome(x, z)` | The biome's key. Game 2.5 has 31, listed in `api.biomes.keys`; games 2.3–2.4 have the first nine: `ocean`, `plains`, `forest`, `birch_forest`, `taiga`, `tundra`, `desert`, `badlands`, `mountains` |
@@ -393,7 +439,8 @@ for (const key of api.biomes.keys) {
 | `teleport(x, y, z)` | Move the player (feet position); velocity and fall damage are reset |
 | `raycast(reach = 5)` | Block looked at within `reach` (max 64): `{ x, y, z, id, normal }` or `null` |
 | `stats()` | `{ health, hunger, saturation, air, mode, onGround, sneaking, velocity }` |
-| `heal(n)`, `feed(food, saturation)`, `damage(n)` | Change health and hunger |
+| `heal(n)`, `feed(food, saturation)`, `damage(n)` | Change health and hunger. *(1.4)* `damage(n, { cause })` with `cause` one of `'mob'`, `'fall'`, `'lava'` or `'cactus'` lets worn armor soften the hit and wear, as the game's own hits of that kind do. Without a cause, armor plays no part. Like other hits, it does nothing during the moment of protection after the player was last hurt |
+| `armor()` *(1.4)* | What the player wears: `{ helmet, chestplate, leggings, boots }`, each `{ id, count, durability }` (durability left, or `null` for a piece that does not wear) or `null` |
 | `heldItem()` | `{ id, count, slot }` of the selected hotbar stack, or `null` |
 | `count(item)` | How many the player carries |
 | `give(item, n)` | Add to the inventory; what doesn't fit is dropped |
@@ -404,9 +451,16 @@ for (const key of api.biomes.keys) {
 
 | Member | Description |
 | --- | --- |
-| `api.blocks.info(block)` | `{ id, key, name, shape, hardness, tool, tier, light, solid, transparent, color }` (`color` is the average `[r, g, b]` of its top texture) |
+| `api.blocks.info(block)` | `{ id, key, name, shape, hardness, tool, tier, light, solid, transparent, color }` (`color` is the average `[r, g, b]` of its top texture). *(1.4)* Also `interactive`, `item` and `crop` (below) |
 | `api.blocks.drops(block)` | `[[id, count], ...]` it drops when mined |
 | `api.items.info(item)` | `{ id, key, name, stack, food, tool, isBlock, armor }`; `tool` is `{ type, tier, speed, durability, damage }` or `null`; `armor` *(1.3)* is `{ slot, points, durability }` or `null` (the game's own armor too) |
+| `api.blocks.memory(x, y, z)` *(1.4)* | A small value your mod keeps on one of its blocks ([below](#block-memory-14)) |
+
+The 1.4 fields of `api.blocks.info`, for the game's blocks and every mod's:
+
+- `interactive`: `true` for a block that does something when right-clicked or that its mod tracks: crafting tables, furnaces, chests, doors, and mod blocks marked `interactive`, `furnace` or `storage`.
+- `item`: the id of the item picking the block gives, which is almost always the item that places it: for `FURNACE_E` the Furnace, for a crop stage or a wild form the seed. A few of the game's blocks give something else, as picking them does in play: Grass gives Dirt.
+- `crop`: `null`, or for a crop stage `{ key, stage, stages, next, first, seed, ripe }`: the crop's key, this stage (from 0) and how many there are, the block it grows into (`null` on the last stage), the first stage's block, the seed item, and whether it is ripe. A wild form gives `{ key, wild: true, first, seed }`.
 
 ### `api.achievements` *(1.3)*
 
@@ -433,6 +487,7 @@ export default function init(api) {
 | --- | --- |
 | `api.ui.toast(text)` | Short message above the hotbar |
 | `api.ui.sound(name, [x, y, z]?)` | `place`, `break`, `swing`, `hit`, `eat`, `burp`, `splash`, `thunder` or `hurt` |
+| `api.ui.panel({ corner, width, height })` *(1.4)* | A small canvas on the HUD ([below](#apiuipanel-14)) |
 | `api.storage.get(key, fallback)`, `api.storage.set(key, value)` | Small JSON values kept per world and per mod (in local storage) |
 
 ### World generation (1.1)
@@ -478,6 +533,106 @@ export default function init(api) {
 ```
 
 For bigger examples, see the 16 mods in [Blockhaven-Mods](https://github.com/Will-Is-Awesome/Blockhaven-Mods).
+
+## Mod API 1.4: machines, memory and the HUD
+
+Game 2.5.1 adds the calls below, and the content fields marked *(1.4)* above. Like 1.1, the calls need a loaded world, except `api.keys.register`, which is called while the mod loads.
+
+### Block memory *(1.4)*
+
+`api.blocks.memory(x, y, z)` gives `{ get(), set(value) }` for one of your mod's blocks. The value can be anything JSON can hold, up to 4,096 characters as JSON, and is saved with the world.
+
+- It stays while the block changes between its own forms: a furnace lighting up or turning, a pillar or stairs turned. A crop's stages are not forms of one block, so memory on a crop is gone when it grows.
+- It is gone once the block is broken or replaced by anything else, by anyone, even by another block of your mod.
+- `set(null)` forgets it; `get()` returns `null` when there is nothing.
+- It throws `<mod id>: blocks.memory: not a block of this mod` for any other block, `…: chunk not loaded` if the chunk is not loaded, and `…: value larger than 4096 characters`. A mod can only read its own blocks.
+- If your mod is removed for a while, the memory waits in the save and is there again when the mod comes back.
+
+```js
+api.events.on('useItem', (e) => {
+  if (!e.hit || e.hit.id !== api.id('my_mod:counter')) return;
+  e.preventDefault();
+  const m = api.blocks.memory(e.hit.x, e.hit.y, e.hit.z);
+  const clicks = (m.get() ?? 0) + 1;
+  m.set(clicks);
+  api.ui.toast(`Clicked ${clicks} times`);
+});
+```
+
+Use memory for small facts about one block (an owner, a mode, a count). For lists of items, make the block a `storage` block.
+
+### Containers *(1.4)*
+
+`api.world.container(x, y, z)` reads and changes what a chest, a furnace, or a mod `storage` or `furnace` block holds. For any other block, or a chunk that is not loaded, it returns `null`.
+
+| Member | Description |
+| --- | --- |
+| `slots()` | Copies of the slots, each `{ id, count, durability }` or `null`: a chest's 27, or a furnace's input, fuel and output |
+| `add(item, n = 1, slot)` | Put items in; returns how many did not fit |
+| `take(item, n = 1, slot)` | Take items out; returns how many it took |
+
+On a chest or storage block, leave `slot` out: `add` tops up matching stacks first, then fills empty slots; `take` empties from the last slot backwards. On a furnace, `slot` is `'input'`, `'fuel'` or `'output'`; without it, `add` fills the input and `take` draws from the output, the way a machine feeding the furnace would. A screen the player has open on that block shows the change at once. A new tool or armor piece goes in unworn, and does not stack. `add` refuses something that is not an item (air, for example) with `world.container.add: not an item`. Once the block is broken or replaced, the object you hold no longer works: `add` returns `n`, `take` returns 0 and `slots()` is empty; call `container` again for whatever stands there now.
+
+```js
+// Every few seconds, move cooked food from the furnace below into the crate above it.
+const out = api.world.container(x, y - 1, z), crate = api.world.container(x, y, z);
+if (out && crate) {
+  const got = out.take('MEAT_COOKED', 64);
+  const left = crate.add('MEAT_COOKED', got);
+  if (left) out.add('MEAT_COOKED', left, 'output');
+}
+```
+
+### Placing as the player *(1.4)*
+
+`api.world.placeBlock(x, y, z, item, { face, facing })` puts the item's block in cell `x, y, z` the way the player's right-click would. It chooses the form (which slab half, which way stairs or a furnace face, which way a pillar lies) and refuses where the player would be refused: a cell that is not free, a plant off its ground, a crop off farmland, a block where a creature or the player stands. It returns `true` if it placed the block.
+
+- `face` is the side of the cell the block rests against: `'down'` (the default, on the block below), `'up'`, `'north'`, `'south'`, `'east'` or `'west'`. A pillar lies along that side's axis; a slab placed with `'up'` is a top half.
+- `facing` is the way a player placing it would be looking: `'n'` (default), `'e'`, `'s'` or `'w'`. A furnace's front faces back towards that player.
+- It takes nothing from the inventory; use `api.player.take` for that.
+- It always sends `blockPlaced`, with `by` your mod's id.
+
+### Events from scripts *(1.4)*
+
+Blocks a mod changes with `setBlock` or `breakBlock` send no events, as before. Pass `{ events: true }` and they send `blockBroken` (for the block taken away) and `blockPlaced` (for the new one), with `by` set to your mod's id; the player's own actions have `by: null`. `placeBlock` always sends.
+
+These events reach only mods that declare 1.4 or later. A mod written for 1.3 or earlier never hears them, so it never reacts to a break it did not hear before. To react only to the player, check `by === null`.
+
+### `api.keys` *(1.4)*
+
+`api.keys.register(name, defaultKey, fn)` adds a key to **Settings → Controls**, under a **Mods** heading, where the player can rebind it. It is saved with the player's other settings.
+
+- `name`: 1–40 characters, shown in Controls. A mod can have 16 keys.
+- `defaultKey`: a key code such as `'KeyM'`, `'KeyG'` or `'Numpad1'` (as in a browser `KeyboardEvent.code`), or `''` for none. Your key starts unbound, for the player to choose, if the game or a mod loaded earlier already uses it, or if it is one the player can't bind (the hotbar digits 1 to 9, Escape, F11) or R (which also sprints). Left and right Shift, Ctrl, Alt and Meta count as one key.
+- `fn()` runs on each press while the player is playing: not in a screen or a menu. A `fn` that throws is turned off and an error is logged.
+- Call it while the mod loads (in `init`).
+
+### `api.ui.panel` *(1.4)*
+
+`api.ui.panel({ corner, width, height })` gives your mod a small canvas on the HUD, once per mod.
+
+- `corner` is `'top-left'`, `'top-right'`, `'bottom-left'` or `'bottom-right'`. Panels in one corner stack; the game's own bars keep their places.
+- `width` and `height` are 16–256 pixels.
+- It returns `{ canvas, text(str), show(on) }`: draw on `canvas` with its 2D context, `text` sets a line of plain text under it, and `show(false)` hides it until `show(true)`.
+- It is shown only while the player is playing: hidden with the HUD (F1), behind screens and menus, and on the death screen.
+- Call it from `ready` or later. Calling it twice throws `<mod id>: ui.panel: a mod has one panel`.
+
+```js
+export default function init(api) {
+  let panel = null, on = true;
+  api.keys.register('Show compass', 'KeyK', () => { on = !on; panel?.show(on); });
+  api.events.on('ready', () => { panel = api.ui.panel({ corner: 'top-right', width: 96, height: 24 }); });
+  api.events.on('tick', () => {
+    if (!panel) return;
+    const [x, , z] = api.player.position();
+    panel.text(`${Math.floor(x)}, ${Math.floor(z)}`);
+  });
+}
+```
+
+### What declaring 1.4 changes
+
+A mod that declares `"modApi"` below 1.4 gets exactly what game 2.5.0 gave it. The 1.4 fields `furnace`, `storage`, `interactive`, `returns`, `deep` (ores) and `wild` / `wildDrops` (crops) are ignored, `"shape": "pillar"` is an error, and script events with `by` are never sent to it. The options added to older calls are ignored for it, as 2.5.0 ignored them: `setBlock`'s and `breakBlock`'s `events` and `tool`, and `damage`'s `cause`. The new calls (`armor()`, `placeBlock`, `container`, `memory`, `panel`, `keys` and the others) are there for every mod, but only a mod that declares 1.4 can count on them; on game 2.5.0 they are missing. `bhmod validate` warns "needs mod API 1.4" when an older mod uses a 1.4 field.
 
 ## Mod API 1.2: more room
 
@@ -538,3 +693,5 @@ Game 2.5 keeps all of these and adds hundreds more (metals, woods, stones, doors
 ## Uninstalling mods
 
 If a mod is removed, its blocks already placed in a world become air when those chunks load, and its items in inventories disappear. Back up a world before removing mods it depends on.
+
+From game 2.5.1, what a missing mod's storage and furnace blocks hold, and their memory, is kept in the save and comes back with the mod.

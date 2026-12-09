@@ -22,7 +22,7 @@ test('all example mods validate', () => {
   const ex = path.join(__dirname, '..', 'examples');
   const dirs = fs.readdirSync(ex).flatMap((d) => (d === 'broken' ? fs.readdirSync(path.join(ex, d)).map((b) => path.join(d, b)) : [d]))
     .filter((d) => fs.existsSync(path.join(ex, d, 'blockhaven.mod.json')));
-  assert.strictEqual(dirs.length, 8);
+  assert.strictEqual(dirs.length, 9);
   for (const d of dirs) assert.deepStrictEqual(validateMod(path.join(ex, d)).errors, [], d);
 });
 
@@ -272,4 +272,59 @@ test('a 1.3 shapeless recipe\'s counts are whole numbers 1-64; an old mod\'s sta
     'recipes[1].inputs[1]: must be a whole number from 1 to 64',
   ]);
   assert.deepStrictEqual(check(c, '^1.2.0').errors, []);
+});
+
+// ---------- mod API 1.4 ----------
+const NEEDS_14 = /needs mod API 1\.4 \(game 2\.5\.1\+\)/;
+const content14 = () => ({
+  blocks: {
+    rock: { name: 'Rock', texture: '#777777' },
+    deep_rock: { name: 'Deep Rock', texture: '#555555' },
+    column: { name: 'Column', shape: 'pillar', textures: { top: '#dddddd', side: '#bbbbbb' } },
+    oven: { name: 'Oven', furnace: true, textures: { all: '#665544', front: '#332211', frontLit: '#ff9933' } },
+    crate: { name: 'Crate', storage: true, texture: '#996633' },
+    altar: { name: 'Altar', interactive: true, texture: '#7755aa' },
+  },
+  items: {
+    stew: { name: 'Stew', texture: '#aa7744', food: 6, returns: 'BOWL' },
+    seed: { name: 'Seed', texture: '#335533' },
+    berry: { name: 'Berry', texture: '#cc3355' },
+  },
+  ores: [{ block: 't_mod:rock', deep: 't_mod:deep_rock', minY: 1, maxY: 300 }],
+  crops: { bush: { name: 'Bush', stages: ['#224422', '#55aa33'], seed: 't_mod:seed', drops: [['t_mod:berry', 1, 2]], wild: '#66aa44', wildDrops: [['t_mod:berry', 1]] } },
+});
+
+test('content.json takes the 1.4 keys, and warns that the game ignores them below 1.4', () => {
+  assert.deepStrictEqual(check(content14(), '^1.4.0'), { errors: [], warnings: [] });
+  const r = check(content14(), '^1.3.0');
+  assert.deepStrictEqual(r.errors, ['blocks.column.shape: must be cube, cross, slab or stairs (pillar needs mod API 1.4 (game 2.5.1+); see docs/versions.md)']);
+  for (const part of ['blocks.oven.furnace', 'blocks.oven.textures.front', 'blocks.oven.textures.frontLit', 'blocks.crate.storage', 'blocks.altar.interactive',
+    'items.stew.returns', 'ores[0].deep', 'crops.bush.wild', 'crops.bush.wildDrops']) {
+    assert.ok(r.warnings.some((w) => w.startsWith(part) && NEEDS_14.test(w) && w.includes('ignored unless "modApi" starts at 1.4')), `${part}\n${r.warnings.join('\n')}`);
+  }  // A front on a block that is neither a furnace nor storage is not used.
+  const c = content14();
+  c.blocks.altar.textures = { all: '#777777', front: '#aa0000', frontLit: '#ff0000' };
+  assert.deepStrictEqual(check(c, '^1.4.0').warnings, ['blocks.altar.textures.front: only used by a furnace or storage block; ignored here', 'blocks.altar.textures.frontLit: only used by a furnace block; ignored here']);
+});
+
+test('1.4 keys checked as the game checks them', () => {
+  const c = content14();
+  c.blocks.oven.storage = true;
+  c.blocks.crate.shape = 'slab';
+  c.items.stew.returns = 'STONE';
+  c.ores[0].deep = 'COAL';
+  assert.deepStrictEqual(check(c, '^1.4.0').errors, [
+    'blocks.oven.furnace: cannot be combined with storage or a shape other than cube',
+    'blocks.crate.storage: cannot be combined with a shape other than cube',
+    'items.stew.returns: must be an item',
+    'ores[0].deep: must be a block',
+  ]);
+});
+
+test('1.4 code features are known', () => {
+  assert.strictEqual(gameFor('1.4.0'), '2.5.1');
+  const src = "export default (api) => { api.ui.panel({ corner: 'top-left', width: 64, height: 64 }); }";
+  const w = codeMod({ modApi: '^1.3.0', gameVersions: '>=2.5.0' }, src);
+  assert.ok(w.length === 1 && w[0].includes('api.ui.panel') && w[0].includes('^1.4.0') && w[0].includes('>=2.5.1'), w.join('\n'));
+  assert.deepStrictEqual(codeMod({ modApi: '^1.4.0', gameVersions: '>=2.5.1' }, src), []);
 });

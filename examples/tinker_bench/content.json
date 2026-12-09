@@ -1,0 +1,39 @@
+{
+  "blocks": {
+    "tool_chest": {
+      "name": "Tool Chest",
+      "storage": true,
+      "textures": { "all": "#5a6470", "front": "#c0392b" },
+      "hardness": 2.5,
+      "tool": "pickaxe",
+      "sound": "stone"
+    },
+    "clay_kiln": {
+      "name": "Clay Kiln",
+      "furnace": true,
+      "textures": { "all": "#9a5a3c", "top": "#7a4a32", "front": "#3a2018", "frontLit": "#f0a030" },
+      "hardness": 3.5,
+      "tool": "pickaxe"
+    },
+    "carved_column": {
+      "name": "Carved Column",
+      "shape": "pillar",
+      "textures": { "top": "#cfc8b8", "side": "#e2dccd" },
+      "hardness": 1.5,
+      "tool": "pickaxe"
+    }
+  },
+  "items": {
+    "dried_leaf": { "name": "Dried Leaf", "texture": "#a08848" },
+    "tinkers_tea": { "name": "Tinker's Tea", "texture": "#8a5a2a", "food": 3, "saturation": 2, "stack": 16, "returns": "BOWL" }
+  },
+  "recipes": [
+    { "output": ["tinker_bench:tool_chest", 1], "pattern": ["CCC", "CIC", "CCC"], "key": { "C": "COBBLE", "I": "IRON_INGOT" } },
+    { "output": ["tinker_bench:clay_kiln", 1], "pattern": ["BBB", "B B", "BCB"], "key": { "B": "BRICK", "C": "CLAY_BALL" } },
+    { "output": ["tinker_bench:carved_column", 2], "pattern": ["S", "S"], "key": { "S": "STONE" } },
+    { "output": ["tinker_bench:tinkers_tea", 1], "inputs": [["BOWL", 1], ["tinker_bench:dried_leaf", 2]] }
+  ],
+  "smelting": [
+    { "input": ["LEAVES", "BIRCH_LEAVES", "PINE_LEAVES"], "output": "tinker_bench:dried_leaf" }
+  ]
+}
