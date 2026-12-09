@@ -30,13 +30,25 @@
 - Mods written before 1.3 keep their tool tiers and ore heights in the taller world
 - `bhmod validate` knows 1.3 and every vanilla name in 2.5
 
+## Done (mod API 1.4, game 2.5.1)
+
+- Pillars that lie along the side they are placed against; mod furnaces and storage blocks that use the game's Furnace and chest screens
+- Block memory: a small value a mod keeps on one of its blocks, saved with the world
+- `api.world.container` to read and change what chests, furnaces and mod storage hold
+- Deep ore forms, wild crop forms, foods that leave a container (`returns`)
+- A HUD panel per mod (`api.ui.panel`) and rebindable mod keys in Controls (`api.keys`)
+- `api.player.armor()`, an `armorChanged` event, and armor that softens `damage(n, { cause })`
+- `api.recipes.smeltResult` and `fuelTime`; `interactive`, `item` and `crop` in `api.blocks.info`
+- `api.world.placeBlock` (as the player) and `breakBlock(..., { tool: 'held' })`; script changes can send `blockBroken` / `blockPlaced` with `by`; `useItem` has `defaultPrevented`
+- What a missing mod's storage blocks hold is kept in the save until the mod is back
+
 ## Done (launcher 0.2.0)
 
 - Modpacks: import a pack zip as an installation on a compatible game version, update it in place, remove it, or export an installation as a pack
 
 ## Next
 
-- **A later mod API**: creature definitions and access to creatures, a player-damage event, custom sounds, tree hooks, block entities (per-block data without storage bookkeeping)
+- **A later mod API**: creature definitions and access to creatures, a player-damage event, custom sounds, tree hooks
 - **In-game mod list** with details and error reasons
 - **Mod browser** in the launcher: a mod index (a JSON file like the version manifest) with search, install and update
 - **Hot reload** for folder mods while developing (`bhmod dev`)

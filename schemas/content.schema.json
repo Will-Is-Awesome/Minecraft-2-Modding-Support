@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "content.schema.json",
-  "title": "Block Haven mod content (content.json), mod API 1.3",
+  "title": "Block Haven mod content (content.json), mod API 1.4",
   "type": "object",
   "properties": {
     "blocks": { "type": "object", "propertyNames": { "$ref": "#/$defs/key" }, "additionalProperties": { "$ref": "#/$defs/block" } },
@@ -33,8 +33,8 @@
       "properties": {
         "name": { "type": "string" },
         "texture": { "$ref": "#/$defs/texture" },
-        "textures": { "type": "object", "properties": { "all": { "$ref": "#/$defs/texture" }, "top": { "$ref": "#/$defs/texture" }, "side": { "$ref": "#/$defs/texture" }, "bottom": { "$ref": "#/$defs/texture" } }, "additionalProperties": false },
-        "shape": { "enum": ["cube", "cross", "slab", "stairs"], "description": "slab and stairs: mod API 1.3" },
+        "textures": { "type": "object", "properties": { "all": { "$ref": "#/$defs/texture" }, "top": { "$ref": "#/$defs/texture" }, "side": { "$ref": "#/$defs/texture" }, "bottom": { "$ref": "#/$defs/texture" }, "front": { "$ref": "#/$defs/texture", "description": "The front of a furnace or storage block (mod API 1.4)" }, "frontLit": { "$ref": "#/$defs/texture", "description": "A furnace's front while it burns (mod API 1.4)" } }, "additionalProperties": false },
+        "shape": { "enum": ["cube", "cross", "slab", "stairs", "pillar"], "description": "slab and stairs: mod API 1.3; pillar (lies along the axis of the face it is placed against): mod API 1.4" },
         "hardness": { "type": "number", "description": "Seconds-ish to mine by hand; -1 = unbreakable" },
         "tool": { "enum": ["pickaxe", "axe", "shovel", "sword", null] },
         "tier": { "type": "integer", "minimum": 0, "maximum": 7, "description": "Tool tier needed for drops. Mod API 1.3: 1 wood, 2 stone, 3 copper, 4 bronze, 5 iron, 6 skyglass, 7 emberforged. Before 1.3: 1 wood, 2 stone, 3 skyglass" },
@@ -45,7 +45,10 @@
         "sound": { "enum": ["stone", "dirt", "grass", "sand", "wood", "glass", "snow"] },
         "drops": { "oneOf": [{ "type": "null" }, { "$ref": "#/$defs/ref" }, { "type": "array", "items": { "type": "array", "prefixItems": [{ "$ref": "#/$defs/ref" }, { "type": "integer" }] } }] },
         "creative": { "type": "boolean" },
-        "full": { "$ref": "#/$defs/ref", "description": "Slabs only (mod API 1.3): the full cube block two halves make" }
+        "full": { "$ref": "#/$defs/ref", "description": "Slabs only (mod API 1.3): the full cube block two halves make" },
+        "interactive": { "type": "boolean", "description": "Does something when right-clicked, or is tracked by its mod; shown in api.blocks.info (mod API 1.4)" },
+        "furnace": { "type": "boolean", "description": "Works as a furnace, with the game's Furnace screen; four facings, lit and unlit (mod API 1.4)" },
+        "storage": { "type": "boolean", "description": "Holds 27 stacks behind the game's chest screen (mod API 1.4)" }
       }
     },
     "item": {
@@ -55,6 +58,7 @@
         "texture": { "$ref": "#/$defs/texture" },
         "stack": { "type": "integer", "minimum": 1, "maximum": 64 },
         "food": { "type": "number" },
+        "returns": { "$ref": "#/$defs/ref", "description": "The item left in the slot when one is eaten, e.g. \"BOWL\" (mod API 1.4)" },
         "saturation": { "type": "number" },
         "tool": {
           "type": "object",
@@ -93,7 +97,8 @@
         "veinsPerChunk": { "type": "integer", "minimum": 0, "maximum": 64 },
         "minY": { "type": "integer", "minimum": 1, "maximum": 495, "description": "Mod API 1.3: 1-495 (default 148; sea level is 192). Before 1.3: 1-127 in the old 128-tall world (default 4), moved up by 144" },
         "maxY": { "type": "integer", "minimum": 1, "maximum": 495, "description": "Mod API 1.3: 1-495 (default 208). Before 1.3: 1-127 (default 64), moved up by 144" },
-        "size": { "type": "integer", "minimum": 1, "maximum": 32 }
+        "size": { "type": "integer", "minimum": 1, "maximum": 32 },
+        "deep": { "$ref": "#/$defs/ref", "description": "The block placed instead where a vein replaces Deepstone (mod API 1.4)" }
       }
     },
     "ingredient": {
@@ -139,7 +144,9 @@
         "stages": { "type": "array", "minItems": 2, "maxItems": 8, "items": { "$ref": "#/$defs/texture" }, "description": "One texture per growth stage" },
         "seed": { "type": "string", "description": "An item of this mod (\"modid:key\"); it plants the crop on farmland" },
         "drops": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/cropDrop" }, "description": "What the last stage drops" },
-        "youngDrops": { "type": "array", "items": { "$ref": "#/$defs/cropDrop" }, "description": "What the other stages drop (default: one seed)" }
+        "youngDrops": { "type": "array", "items": { "$ref": "#/$defs/cropDrop" }, "description": "What the other stages drop (default: one seed)" },
+        "wild": { "$ref": "#/$defs/texture", "description": "Registers \"<key>~wild\": a plant on grass that never grows and drops wildDrops, for the mod to place in generation (mod API 1.4)" },
+        "wildDrops": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/cropDrop" }, "description": "What the wild form drops; default: the ripe stage's drops (mod API 1.4)" }
       }
     },
     "achievement": {

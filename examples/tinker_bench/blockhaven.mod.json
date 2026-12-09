@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "id": "tinker_bench",
+  "name": "Tinker Bench",
+  "version": "1.0.0",
+  "description": "Example mod for mod API 1.4: a tool chest that remembers how often it was opened, a clay kiln that works as a furnace, a carved column that lies on its side, tea that gives its bowl back, and a HUD panel with its own key.",
+  "authors": [
+    "Block Haven Team"
+  ],
+  "license": "MIT",
+  "gameVersions": ">=2.5.1",
+  "modApi": "^1.4.0",
+  "entrypoints": {
+    "content": "content.json",
+    "main": "main.js"
+  }
+}
