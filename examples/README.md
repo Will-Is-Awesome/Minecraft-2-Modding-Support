@@ -22,7 +22,7 @@ Copy any folder into an installation's mods folder (launcher: **Mods → Open mo
 node bin/bhmod.js pack examples/gem_ores     # -> examples/gem_ores/dist/gem_ores-1.0.0.bhmod
 ```
 
-`gem_tools` needs `gem_ores` installed too. `tinker_bench` needs game 2.5.1 or newer: look at a Tool Chest or a Clay Kiln to see the panel in the bottom-left corner, and press J to hide it. With `hello_events`, open the game's dev tools console and look at `window.helloEvents` to see the events it has recorded.
+`gem_tools` needs `gem_ores` installed too. `tinker_bench` needs game 2.5.1 or newer: look at a Tool Chest or a Clay Kiln to see the panel in the bottom-left corner, and press K to hide it. With `hello_events`, open the game's dev tools console and look at `window.helloEvents` to see the events it has recorded.
 
 ## Automated test in the real game
 
