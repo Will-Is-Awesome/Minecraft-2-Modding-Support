@@ -1,7 +1,7 @@
 // Tinker Bench: an example of mod API 1.4.
 // - The Tool Chest (a storage block) remembers, in its block memory, how often it was opened.
 // - The HUD panel shows what the block you look at holds: a kiln's input, fuel and output, or a
-//   chest's stacks and how often it was opened. Press J (rebindable in Controls) to hide it.
+//   chest's stacks and how often it was opened. Press K (rebindable in Controls) to hide it.
 export default function init(api) {
   const CHEST = api.id('tinker_bench:tool_chest');
   // Every facing of the chest is placed by the same item, so this spots all four.
@@ -9,7 +9,7 @@ export default function init(api) {
   let panel = null;
   let shown = true;
 
-  api.keys.register('Show tinker panel', 'KeyJ', () => {
+  api.keys.register('Show tinker panel', 'KeyK', () => {
     shown = !shown;
     if (panel) panel.show(shown);
   });
