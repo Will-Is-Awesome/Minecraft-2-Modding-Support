@@ -24,7 +24,7 @@ export default function init(api) {
   api.blocks.register('lamp', { name: 'Lamp', texture: '#f0d070', light: 12 }); // both sides
 
   if (api.side === 'server') {
-    // events, world changes, containers, block memory, storage
+    // events, world changes, containers, block memory, storage (but not chunkGenerated: see below)
   } else {
     // keys, the HUD panel, toasts and sounds for this player, reading what they look at
   }
@@ -36,7 +36,8 @@ Where each member goes:
 | In 1.4 you used | In 2.0 |
 | --- | --- |
 | `api.events.on('blockBroken' / 'blockPlaced' / 'useItem' / 'craft' / 'smelt' / 'bucketFilled' / 'armorChanged', …)` | Server side. Listening on the client side throws |
-| `api.events.on('ready' / 'tick' / 'chunkGenerated', …)` | Either side, or both |
+| `api.events.on('ready' / 'tick', …)` | Either side, or both |
+| `api.events.on('chunkGenerated', …)` | **Both sides, with the same code**: outside any `api.side` check. On a server every player's game makes the terrain it shows, so a decoration added only on the server side is invisible to players |
 | `api.world.setBlock`, `breakBlock`, `placeBlock`, `container`, `dropItem`, `setTime` | Server side |
 | `api.world.getBlock`, `biome`, `light`, `getTime` and other reading | Either side |
 | `api.blocks.memory`, `api.storage` | Server side |

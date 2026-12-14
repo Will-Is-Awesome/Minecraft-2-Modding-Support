@@ -361,6 +361,10 @@ export default function init(api) {
 
 *(2.0)* The client side hears only `ready`, `tick` and `chunkGenerated`; every other event comes from the game's rules, so it is sent on the server side. Listening for one on the wrong side throws `<mod id>: events.on: "<event>" is not sent on the <side> side`. Every server event that a player caused carries `player`.
 
+*(2.0)* Register `chunkGenerated` on both sides with the same code, outside any `api.side` check. Terrain is not sent over the network: on a server, every player's game makes the terrain it shows and runs its own `chunkGenerated`, and the server does the same for its copy. A decoration added on one side only is on the server but not on players' screens (or the other way round). In single-player only one side hears it, so the mistake does not show there.
+
+A handler may be `async`. If it throws, or its promise fails, it is disabled and the error is reported (on a server, in the server's log); the game and the other mods carry on. On a server, an error from a mod's timer or promise is reported the same way, without stopping the server.
+
 `craft` and `smelt` fire when the player takes the result, not when it appears, and only once the items have reached the player: in a handler, `player.count(id)` already includes a result shift-clicked into the inventory, and items the handler gives cannot take the result's place. One event is sent per take, with the count taken. All events are sent in every game mode. Listeners are called last-registered first, so a mod hears a `useItem` before the mods it depends on. A handler that throws is disabled, and an error is logged.
 
 These run on the server side:
@@ -434,6 +438,7 @@ export default function init(api) {
 | `net.on`, `net.send` | yes | yes |
 | `net.sendAll` | yes | no |
 | Events | all of them | `ready`, `tick`, `chunkGenerated` |
+| `chunkGenerated` | **register it on both sides, with the same code** (outside any `api.side` check) | |
 
 A member used on the wrong side throws `<mod id>: <member> works only on the <side> side`, so the mistake shows the first time it runs. `api.achievements.grant` and `has` throw on both sides in 2.0: use the player's (`player.achievements.grant(key)`).
 
@@ -470,7 +475,7 @@ The server side should check every message: on a server it comes from another pl
 
 ### Mods on servers *(2.0)*
 
-A player can join a server only with the same mods as the server, at the same versions. The game says what differs ("This server runs different mods. It needs Tinker Bench 1.0.0."). The `environment` field in `blockhaven.mod.json` changes that per mod:
+A player can join a server only with the same mods as the server, at the same versions. The game says what differs ("This server runs different mods. It needs Tinker Bench 1.0.0."). A mod that failed to load on the server is named with its reason ("Tinker Bench did not load on the server (…)"), and the server's log has the whole error. The `environment` field in `blockhaven.mod.json` changes that per mod:
 
 | `environment` | Runs | On a server |
 | --- | --- | --- |
@@ -484,7 +489,7 @@ A `server` or `client` mod can't add content (blocks, items, recipes, ores, crop
 
 `api.storage` and block memory are kept in the world itself, so they travel with the world: copied to a server, or shared with Invite friends. A world from game 2.5 keeps what its mods had stored: the first time 2.6 opens it, the game moves the stored values into the world.
 
-A world also keeps its own table of block and item ids. When the world is opened in single-player with different mods, ids from the installation are used for what the world doesn't know yet.
+A world also keeps its own table of block and item ids, and a server uses it. In single-player the installation's ids are used, as its mods load before the world is picked; the world's table fills in what the installation doesn't know. If a world from another installation or from a server numbers a mod's blocks differently, the game says so when the world opens ("This world numbers some blocks of tinker_bench differently"), and those blocks may look like others there.
 
 ### Things that differ on a server *(2.0)*
 
@@ -554,7 +559,7 @@ for (const key of api.biomes.keys) {
 | `position()`, `eye()`, `look()` | Feet position, eye position, unit look vector |
 | `teleport(x, y, z)` | Move the player (feet position); velocity and fall damage are reset |
 | `raycast(reach = 5)` | Block looked at within `reach` (max 64): `{ x, y, z, id, normal }` or `null` |
-| `stats()` | `{ health, hunger, saturation, air, mode, onGround, sneaking, velocity }` |
+| `stats()` | `{ health, hunger, saturation, air, mode, onGround, sneaking, velocity }`. *(2.0)* On a server, a handle's `sneaking` is what the player's last right-click said |
 | `heal(n)`, `feed(food, saturation)`, `damage(n)` | Change health and hunger. *(1.4)* `damage(n, { cause })` with `cause` one of `'mob'`, `'fall'`, `'lava'` or `'cactus'` lets worn armor soften the hit and wear, as the game's own hits of that kind do. Without a cause, armor plays no part. Like other hits, it does nothing during the moment of protection after the player was last hurt |
 | `armor()` *(1.4)* | What the player wears: `{ helmet, chestplate, leggings, boots }`, each `{ id, count, durability }` (durability left, or `null` for a piece that does not wear) or `null` |
 | `heldItem()` | `{ id, count, slot }` of the selected hotbar stack, or `null` |
