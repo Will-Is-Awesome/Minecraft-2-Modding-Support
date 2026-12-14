@@ -26,7 +26,7 @@
       },
       "additionalProperties": { "type": "string" }
     },
-    "environment": { "enum": ["client", "server", "both"], "description": "Reserved for multiplayer." }
+    "environment": { "enum": ["client", "server", "both"], "default": "both", "description": "Mod API 2.0: where the script runs. both (default): on the server side and in each player's game; server: only where the world is run, players don't need it; client: only in a player's own game (screen, keys, panels), players may have it or not. A client or server mod can't add content." }
   },
   "$defs": {
     "modRanges": {

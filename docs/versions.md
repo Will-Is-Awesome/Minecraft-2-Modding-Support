@@ -11,16 +11,19 @@ Every main game version since 2.2 can run mods. You can make a mod for any of th
 | **2.4** | **1.2** | Room for many more blocks, items and textures; `api.isBlock` | about 49,000 / about 4,000 | `"modApi": "^1.2.0"`, `"gameVersions": ">=2.4.0"` |
 | **2.5** | **1.3** | Shaped recipes, smelting and fuels; slabs, stairs, armor, hoes and crops; achievements; `api.biomes`, `api.world.height`, `seaLevel` and `underBiome`; `craft`, `smelt` and `bucketFilled` events; the 2.5 vanilla names | about 41,000 / about 3,000 | `"modApi": "^1.3.0"`, `"gameVersions": ">=2.5.0"` |
 | **2.5.1** | **1.4** | Pillars, mod furnaces and storage blocks, block memory, containers, deep ores, wild crops, foods that leave a container; a HUD panel and mod keys; `api.player.armor()` and `armorChanged`; smelting, fuel and crop lookups; `placeBlock` and breaking with the held tool; script events with `by` | about 41,000 / about 3,000 | `"modApi": "^1.4.0"`, `"gameVersions": ">=2.5.1"` |
+| **2.6** | **2.0** | Multiplayer. Every 1.4 feature, with each member on the server side, the client side or both; `api.side`, `api.players` (player handles), `api.net` (messages between the sides); `player` in events; `playerJoined` and `playerLeft`; `environment`; mod data kept in the world | about 41,000 / about 3,000 | `"modApi": "^2.0.0"`, `"gameVersions": ">=2.6.0"` |
 
 Snapshots of game 2.5 have mod API 1.3 from **2.5.0-snapshot.7**. A range like `>=2.5.0` leaves snapshots out; to allow them too, write `"gameVersions": ">=2.5.0-snapshot.7"`.
 
-Each mod API version only adds things, so a mod made for an older version also runs on every newer one. A mod made for 2.2 works in 2.2, 2.3, 2.4 and 2.5. Mod API 1.4 is the first that arrives in a patch version (2.5.1), so for it the patch number matters: a 1.4 mod does not run on 2.5.0. Game 2.5 reads a mod written before 1.3 with that version's meanings for tool tiers and ore heights: see [What declaring 1.3 changes](api.md#what-declaring-13-changes).
+Up to 1.4, each mod API version only adds things, so a mod made for an older 1.x version also runs on every newer 2.x game up to 2.5. A mod made for 2.2 works in 2.2, 2.3, 2.4 and 2.5.
+
+**Mod API 2.0 is a break.** Game 2.6 runs a mod's script on two sides for multiplayer and refuses every mod made for 1.x, with the reason, so a 1.x mod never half-works. A 2.0 mod does not run on game 2.5 or older. To serve both, publish two versions of your mod: a 1.x one for game 2.5 (`"gameVersions": ">=2.5.1 <2.6.0"` for example) and a 2.x one for 2.6. The launcher picks the version that fits each player's game. How to move a mod over: [Moving to mod API 2.0](moving-to-2.0.md). Mod API 1.4 is the first that arrives in a patch version (2.5.1), so for it the patch number matters: a 1.4 mod does not run on 2.5.0. Game 2.5 reads a mod written before 1.3 with that version's meanings for tool tiers and ore heights: see [What declaring 1.3 changes](api.md#what-declaring-13-changes).
 
 The full reference is in [api.md](api.md). Sections that are newer than 1.0 say which version they need.
 
 ## Choosing what to declare
 
-Declare the **oldest** mod API that has everything your mod uses, with the matching game version from the table:
+For game 2.6 and later, declare `"modApi": "^2.0.0"` and `"gameVersions": ">=2.6.0"`. For a version of your mod meant for game 2.5 and older, declare the **oldest** mod API that has everything your mod uses, with the matching game version from the table:
 
 - Only `content.json`, or code that uses just 1.0 features: `^1.0.0` and `>=2.2.0`. This reaches the most players.
 - Uses anything from 1.1, like `api.world` or `useItem`: `^1.1.0` and `>=2.3.0`.
