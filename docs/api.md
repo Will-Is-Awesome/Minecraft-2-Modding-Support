@@ -559,7 +559,7 @@ for (const key of api.biomes.keys) {
 | `position()`, `eye()`, `look()` | Feet position, eye position, unit look vector |
 | `teleport(x, y, z)` | Move the player (feet position); velocity and fall damage are reset |
 | `raycast(reach = 5)` | Block looked at within `reach` (max 64): `{ x, y, z, id, normal }` or `null` |
-| `stats()` | `{ health, hunger, saturation, air, mode, onGround, sneaking, velocity }`. *(2.0)* On a server, a handle's `sneaking` is what the player's last right-click said |
+| `stats()` | `{ health, hunger, saturation, air, mode, onGround, sneaking, velocity }`. |
 | `heal(n)`, `feed(food, saturation)`, `damage(n)` | Change health and hunger. *(1.4)* `damage(n, { cause })` with `cause` one of `'mob'`, `'fall'`, `'lava'` or `'cactus'` lets worn armor soften the hit and wear, as the game's own hits of that kind do. Without a cause, armor plays no part. Like other hits, it does nothing during the moment of protection after the player was last hurt |
 | `armor()` *(1.4)* | What the player wears: `{ helmet, chestplate, leggings, boots }`, each `{ id, count, durability }` (durability left, or `null` for a piece that does not wear) or `null` |
 | `heldItem()` | `{ id, count, slot }` of the selected hotbar stack, or `null` |
