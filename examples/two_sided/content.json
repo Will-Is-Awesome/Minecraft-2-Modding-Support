@@ -1,0 +1,8 @@
+{
+  "blocks": {
+    "press": { "name": "Steam Press", "texture": "#8a6a4a", "hardness": 2, "tool": "pickaxe", "tier": 1 }
+  },
+  "recipes": [
+    { "output": ["two_sided:press", 1], "pattern": ["III", "IFI", "III"], "key": { "I": "IRON_INGOT", "F": "FURNACE" } }
+  ]
+}

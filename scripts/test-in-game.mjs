@@ -58,12 +58,12 @@ const section = (t) => console.log(`\n${t}`);
 // ---------- setup ----------
 const work = fs.mkdtempSync(path.join(os.tmpdir(), 'bh-modtest-'));
 const ex = (...p) => path.join(root, 'examples', ...p);
-const GAME_VERSION = '2.2.0';
+const GAME_VERSION = '2.6.0';
 
 async function main() {
   section('Setup');
   const repo = path.join(work, 'repo');
-  packVersion({ zip: path.resolve(args['game-zip']), repo, id: GAME_VERSION, platform, executable: args.exe || EXE[platform], modApi: '1.0.0' });
+  packVersion({ zip: path.resolve(args['game-zip']), repo, id: GAME_VERSION, platform, executable: args.exe || EXE[platform], modApi: '2.0.0' });
   const l = new Launcher({ home: path.join(work, 'home'), launcherVersion: '0.1.0' });
   l.settings.update({ manifestUrl: path.join(repo, 'version_manifest.json'), playerName: 'ModTester' });
   await l.installVersion(GAME_VERSION);
@@ -137,7 +137,7 @@ async function main() {
       recipes: RECIPES.filter((r) => r.mod).map((r) => ({ mod: r.mod, out: r.out, anyInputs: r.in.filter(([ing]) => typeof ing === 'object').map(([ing]) => ing.any) })),
       ores: EXTRA_ORES.map((o) => ({ ...o })),
       sapphire, outOfRange,
-      hello: window.helloEvents && JSON.parse(JSON.stringify(window.helloEvents)),
+      hello: window.helloEvents?.client && JSON.parse(JSON.stringify(window.helloEvents.client)),
     };
   });
 
@@ -170,7 +170,7 @@ async function main() {
   check('light from a code-registered block', g.counter.emit === 6);
   check('optional dependency visible through api.id', g.hello && g.hello.gemOres === g.ids['gem_ores:sapphire']);
   check('async init read a file from the mod', run1.logs.some((t) => t.includes('Hello from a scripted mod!') && t.includes('player ModTester')));
-  check('relative import inside the mod worked', run1.logs.some((t) => t.includes('(Hello Events 1.0.0, mod API 1.0.0')));
+  check('relative import inside the mod worked', run1.logs.some((t) => t.includes('(Hello Events 1.0.0, mod API 2.0.0')));
   check('"ready" event fired once', g.hello && g.hello.ready === 1);
   check('total mod recipes = 8', g.recipes.length === 8, String(g.recipes.length));
 
@@ -183,14 +183,14 @@ async function main() {
   await page.click('#play');
   await page.waitForTimeout(2000);
   const playing = await page.evaluate(() => document.pointerLockElement !== null);
-  const ticks = await page.evaluate(() => window.helloEvents.ticks);
+  const ticks = await page.evaluate(() => window.helloEvents.client.ticks);
   check('"tick" events fire while playing', ticks > 0, `${ticks} ticks, pointer locked: ${playing}`);
   // Look at the ground and mine it by holding the left button.
   for (let i = 0; i < 20; i++) await page.mouse.move(550, 350 + i * 25);
   await page.mouse.down();
   await page.waitForTimeout(4000);
   await page.mouse.up();
-  const broken = await page.evaluate(() => window.helloEvents.broken);
+  const broken = await page.evaluate(() => window.helloEvents.server.broken);
   if (broken.length) check('"blockBroken" fired from real mining', broken[0].id > 0, JSON.stringify(broken[0]));
   else console.log('  SKIP  "blockBroken" from real mining (simulated mouse input did not reach a block in this environment)');
   await page.keyboard.press('Escape');

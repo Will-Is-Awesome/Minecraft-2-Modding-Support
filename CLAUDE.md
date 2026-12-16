@@ -7,7 +7,8 @@ mods, and the public docs of the mod format and mod API.
 
 ```bash
 npm test                  # node --test test/*.test.js
-npm run test:game         # runs the examples in the real game through the launcher (needs both checked out)
+npm run test:game         # runs the examples in the real game through the launcher (needs both checked out
+                          # and a build of game 2.6, since every example is made for mod API 2.0)
 node bin/bhmod.js validate <mod folder>
 ```
 
@@ -16,6 +17,9 @@ node bin/bhmod.js validate <mod folder>
 - `docs/api.md` documents the mod API implemented in the game's `src/modding.js`. An API change in
   the game is not done until the docs, the schemas in `schemas/`, the validation in `lib/` and an
   example in `examples/` are updated here. `docs/roadmap.md` lists what each API version added.
+- Mod API 2.0 (game 2.6) splits a mod's script into a server and a client side; game 2.6 refuses 1.x
+  mods. `docs/moving-to-2.0.md` is the guide for authors; `lib/api-versions.js` warns about a 1.x
+  manifest, and `lib/project.js` about a `client` or `server` mod that adds content.
 - Manifest validation in `lib/` must match the launcher's (`src/core/mods.js` there).
 - `lib/vanilla-names.json` is rebuilt from a game checkout with `scripts/vanilla-names.mjs` whenever
   the game's blocks or items change.

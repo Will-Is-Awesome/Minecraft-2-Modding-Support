@@ -8,8 +8,8 @@
     "Block Haven Team"
   ],
   "license": "MIT",
-  "gameVersions": ">=2.2.0",
-  "modApi": "^1.0.0",
+  "gameVersions": ">=2.6.0",
+  "modApi": "^2.0.0",
   "dependencies": {
     "not_a_real_mod": "^1.0.0"
   },

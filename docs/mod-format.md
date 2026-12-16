@@ -29,8 +29,8 @@ my_mod/
   "authors": ["Your Name"],
   "license": "MIT",
   "homepage": "https://example.com",
-  "gameVersions": ">=2.2.0",
-  "modApi": "^1.0.0",
+  "gameVersions": ">=2.6.0",
+  "modApi": "^2.0.0",
   "dependencies": { "some_library": "^2.0.0" },
   "optionalDependencies": { "nice_extras": ">=1.1.0" },
   "incompatibilities": { "old_rubies": "*" },
@@ -45,13 +45,13 @@ my_mod/
 | `name` | yes | Display name |
 | `version` | yes | [Semantic version](https://semver.org) |
 | `gameVersions` | recommended | semver range of game versions the mod works with |
-| `modApi` | recommended | semver range of the mod API, e.g. `^1.0.0` |
+| `modApi` | recommended | semver range of the mod API, e.g. `^2.0.0` |
 | `dependencies` | no | `{ modId: range }`: must be installed and enabled; loaded first |
 | `optionalDependencies` | no | Loaded first if present; a version outside the range is a warning |
 | `incompatibilities` | no | `{ modId: range }`: the launcher refuses to start with these |
 | `entrypoints` | no | Relative paths: `content` (JSON) and/or `main` (ES module) |
 | `description`, `authors`, `license`, `homepage` | no | Shown in the launcher |
-| `environment` | no | `client` / `server` / `both`; reserved for multiplayer |
+| `environment` | no | *(mod API 2.0, game 2.6)* Where the mod's script runs: `both` (default), `server` (only where the world is run; players joining don't need it) or `client` (only in a player's own game: screen, keys and panels; players may have it or not). A `client` or `server` mod can't add content. See [Mods on servers](api.md#mods-on-servers-20) |
 
 The JSON Schema is in [`schemas/blockhaven.mod.schema.json`](../schemas/blockhaven.mod.schema.json). Add `"$schema": "<path>/blockhaven.mod.schema.json"` for editor autocomplete.
 
@@ -90,7 +90,7 @@ It then starts the game with `--mods-manifest <that file>`. The game serves each
 
 ## Versioning
 
-- **Mod API** (`modApi`): the game's `MOD_API_VERSION`. A minor bump (1.0 → 1.1) only adds features. A major bump (→ 2.0) may break mods. Use `^1.0.0` unless you need a newer feature. Which game version has which mod API, and how to target older ones: [versions.md](versions.md).
+- **Mod API** (`modApi`): the game's `MOD_API_VERSION`. A minor bump (1.0 → 1.1) only adds features. A major bump breaks mods: 2.0 (game 2.6, multiplayer) split scripts into a server side and a client side, and game 2.6 refuses 1.x mods ([moving a mod to 2.0](moving-to-2.0.md)). Use `^2.0.0` for game 2.6 and later; for players on game 2.5, keep a 1.x version of your mod. Which game version has which mod API, and how to target older ones: [versions.md](versions.md).
 - **Your mod**: bump the minor or patch version for compatible changes and the major version when you remove or rename things. Other mods may depend on yours.
 
 ## Trust
