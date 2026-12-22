@@ -42,6 +42,16 @@
 - `api.world.placeBlock` (as the player) and `breakBlock(..., { tool: 'held' })`; script changes can send `blockBroken` / `blockPlaced` with `by`; `useItem` has `defaultPrevented`
 - What a missing mod's storage blocks hold is kept in the save until the mod is back
 
+## Done (mod API 2.0, game 2.6.0)
+
+- Multiplayer: a mod's script runs on a server side (the world's rules, every player) and a client side (a player's own game); `api.side` says which
+- Player handles: events carry the `player` who caused them; `api.players` lists who is in the world; achievements, toasts and sounds per player
+- `api.net`: messages between a mod's two sides
+- `environment`: mods that run only on a server, or only in a player's game
+- Servers send their block and item ids; a player joins only with the server's mods
+- `api.storage` and block memory kept in the world, so they travel to a server
+- Game 2.6 refuses mods made for 1.x, with the reason; `bhmod validate` warns about them
+
 ## Done (launcher 0.2.0)
 
 - Modpacks: import a pack zip as an installation on a compatible game version, update it in place, remove it, or export an installation as a pack
@@ -54,4 +64,4 @@
 - **Hot reload** for folder mods while developing (`bhmod dev`)
 - **Missing-mod placeholders** so removed mods don't erase placed blocks
 - **Signing and checksums** for mods downloaded from an index
-- Multiplayer: `environment` (client/server) and syncing mod lists
+- Multiplayer: a server sending its mods to joining players, so they don't have to install them first

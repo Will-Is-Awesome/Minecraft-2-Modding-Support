@@ -22,7 +22,7 @@ test('all example mods validate', () => {
   const ex = path.join(__dirname, '..', 'examples');
   const dirs = fs.readdirSync(ex).flatMap((d) => (d === 'broken' ? fs.readdirSync(path.join(ex, d)).map((b) => path.join(d, b)) : [d]))
     .filter((d) => fs.existsSync(path.join(ex, d, 'blockhaven.mod.json')));
-  assert.strictEqual(dirs.length, 9);
+  assert.strictEqual(dirs.length, 10);
   for (const d of dirs) assert.deepStrictEqual(validateMod(path.join(ex, d)).errors, [], d);
 });
 
@@ -80,8 +80,10 @@ function codeMod(manifest, main) {
   const dir = tmp();
   fs.writeFileSync(path.join(dir, 'blockhaven.mod.json'), JSON.stringify({ schemaVersion: 1, id: 'v_mod', name: 'V', version: '1.0.0', entrypoints: { main: 'main.js' }, ...manifest }));
   fs.writeFileSync(path.join(dir, 'main.js'), main);
-  return validateMod(dir).warnings;
+  // The warning that a 1.x mod does not run on game 2.6 has its own test (mod API 2.0, below).
+  return validateMod(dir).warnings.filter((w) => !OLD_API.test(w));
 }
+const OLD_API = /made for mod API 1\.x, which game 2\.6 and later do not run/;
 
 test('warns when code uses a newer API than modApi promises', () => {
   const w = codeMod({ modApi: '^1.0.0', gameVersions: '>=2.2.0' }, "export default (api) => { api.events.on('useItem', () => {}); api.isBlock(5); };");
@@ -327,4 +329,55 @@ test('1.4 code features are known', () => {
   const w = codeMod({ modApi: '^1.3.0', gameVersions: '>=2.5.0' }, src);
   assert.ok(w.length === 1 && w[0].includes('api.ui.panel') && w[0].includes('^1.4.0') && w[0].includes('>=2.5.1'), w.join('\n'));
   assert.deepStrictEqual(codeMod({ modApi: '^1.4.0', gameVersions: '>=2.5.1' }, src), []);
+});
+
+// ---------- mod API 2.0 (game 2.6) ----------
+test('2.0 is the API of game 2.6', () => {
+  assert.strictEqual(oldestApi('^2.0.0'), '2.0.0');
+  assert.strictEqual(gameFor('2.0.0'), '2.6.0');
+});
+
+test('the two-sided example validates without warnings', () => {
+  const r = validateMod(path.join(__dirname, '..', 'examples', 'two_sided'));
+  assert.deepStrictEqual(r, { ...r, errors: [], warnings: [] });
+});
+
+test('a mod made for mod API 1.x warns that game 2.6 does not run it', () => {
+  const dir = tmp();
+  fs.writeFileSync(path.join(dir, 'blockhaven.mod.json'), JSON.stringify({ schemaVersion: 1, id: 'old_mod', name: 'Old', version: '1.0.0', gameVersions: '>=2.5.1', modApi: '^1.4.0', entrypoints: {} }));
+  const w = validateMod(dir).warnings;
+  assert.ok(w.some((x) => OLD_API.test(x) && x.includes('^1.4.0') && x.includes('docs/moving-to-2.0.md')), w.join('\n'));
+  const both = tmp();
+  fs.writeFileSync(path.join(both, 'blockhaven.mod.json'), JSON.stringify({ schemaVersion: 1, id: 'new_mod', name: 'New', version: '1.0.0', gameVersions: '>=2.6.0', modApi: '^2.0.0', entrypoints: {} }));
+  assert.ok(!validateMod(both).warnings.some((x) => OLD_API.test(x)));
+});
+
+test('environment is client, server or both', () => {
+  const base = { schemaVersion: 1, id: 'env_mod', name: 'Env', version: '1.0.0', gameVersions: '>=2.6.0', modApi: '^2.0.0', entrypoints: {} };
+  for (const environment of ['client', 'server', 'both']) assert.deepStrictEqual(validateModManifest({ ...base, environment }), [], environment);
+  assert.deepStrictEqual(validateModManifest({ ...base, environment: 'everywhere' }), ['environment must be client, server or both']);
+});
+
+test('2.0 code features are known', () => {
+  const src = "export default (api) => { if (api.side === 'server') api.net.on('x', () => {}); api.players; };";
+  const w = codeMod({ modApi: '^1.4.0', gameVersions: '>=2.5.1' }, src);
+  for (const f of ['api.net', 'api.players', 'api.side']) assert.ok(w.some((x) => x.includes(f) && x.includes('^2.0.0') && x.includes('>=2.6.0')), `${f}\n${w.join('\n')}`);
+  assert.deepStrictEqual(codeMod({ modApi: '^2.0.0', gameVersions: '>=2.6.0' }, src), []);
+});
+
+test('a mod that runs on one side may not add content', () => {
+  const make = (environment, content) => {
+    const dir = tmp();
+    fs.writeFileSync(path.join(dir, 'blockhaven.mod.json'), JSON.stringify({ schemaVersion: 1, id: 'side_mod', name: 'Side', version: '1.0.0', gameVersions: '>=2.6.0', modApi: '^2.0.0', environment, entrypoints: { content: 'content.json' } }));
+    fs.writeFileSync(path.join(dir, 'content.json'), JSON.stringify(content));
+    return validateMod(dir);
+  };
+  const block = { blocks: { thing: { name: 'Thing', texture: '#808080' } } };
+  for (const environment of ['client', 'server']) {
+    const r = make(environment, block);
+    assert.deepStrictEqual(r.errors, []);
+    assert.ok(r.warnings.some((w) => w.includes(`"environment": "${environment}"`) && w.includes('blocks') && w.includes('"both"')), r.warnings.join('\n'));
+  }
+  assert.ok(!make('both', block).warnings.some((w) => w.includes('"environment"')));
+  assert.ok(!make('client', {}).warnings.some((w) => w.includes('"environment"')));
 });

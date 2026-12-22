@@ -1,8 +1,8 @@
-# Mod API 1.4
+# Mod API 2.0
 
 A mod adds things with `content.json`, with code in `main.js`, or with both. Everything below can be done from either, except events and the running-game calls, which need code.
 
-Each game version brings a mod API version. Each one only adds things, so a mod made for an older version also runs on newer games.
+Each game version brings a mod API version. Up to 1.4 each one only added things, so a mod made for an older 1.x version also runs on newer 2.x games up to 2.5. Mod API 2.0 (game 2.6, multiplayer) splits a mod's script into two sides; game 2.6 and later refuse a mod made for 1.x and say why. Moving a mod over: see [Moving to mod API 2.0](moving-to-2.0.md).
 
 | Game | Mod API | What it adds | Declare |
 | --- | --- | --- | --- |
@@ -11,8 +11,9 @@ Each game version brings a mod API version. Each one only adds things, so a mod 
 | 2.4 | 1.2 | Room for many more blocks and textures; `api.isBlock` ([below](#mod-api-12-more-room)) | `"modApi": "^1.2.0"`, `"gameVersions": ">=2.4.0"` |
 | 2.5 | 1.3 | Shaped recipes, smelting, fuels, slabs, stairs, armor, hoes, crops, achievements, biome lookups, world height ([below](#what-declaring-13-changes)) | `"modApi": "^1.3.0"`, `"gameVersions": ">=2.5.0"` |
 | 2.5.1 | 1.4 | Pillars, mod furnaces and storage blocks, block memory, deep ores, wild crops, foods that leave a container; a HUD panel and keys; armor, smelting and crop lookups; placing and breaking as the player ([below](#mod-api-14-machines-memory-and-the-hud)) | `"modApi": "^1.4.0"`, `"gameVersions": ">=2.5.1"` |
+| 2.6 | 2.0 | Multiplayer: a server side and a client side, players as handles, messages between the sides, mod data kept in the world ([below](#mod-api-20-two-sides)) | `"modApi": "^2.0.0"`, `"gameVersions": ">=2.6.0"` |
 
-Things marked *(1.3)* need game 2.5; things marked *(1.4)* need game 2.5.1. Making a mod for an older game, or one mod that runs on all of them: see [Making mods for older game versions](versions.md).
+Things marked *(1.3)* need game 2.5; things marked *(1.4)* need game 2.5.1; things marked *(2.0)* need game 2.6. In 2.0 every member works on one side or both: see [What works where](#what-works-where-20). Making a mod for an older game, or one mod that runs on all of them: see [Making mods for older game versions](versions.md).
 
 ## Names and ids
 
@@ -273,7 +274,7 @@ A mod can add up to 100 achievements of its own. They are listed under **Mods** 
 }
 ```
 
-The game never grants a mod's achievement by itself: the mod's code does, with `api.achievements.grant` ([below](#apiachievements-13)).
+The game never grants a mod's achievement by itself: the mod's code does, with `player.achievements.grant` ([below](#apiachievements-13)).
 
 ## main.js
 
@@ -293,7 +294,7 @@ The module is loaded with `import()` from the mod's folder, so it can import its
 
 | Member | Description |
 | --- | --- |
-| `api.apiVersion` | `"1.4.0"` (`"1.3.0"` in game 2.5.0, `"1.2.0"` in game 2.4, `"1.1.0"` in 2.3, `"1.0.0"` in 2.2) |
+| `api.apiVersion` | `"2.0.0"` (`"1.4.0"` in game 2.5.1–2.5.x, `"1.3.0"` in game 2.5.0, `"1.2.0"` in game 2.4, `"1.1.0"` in 2.3, `"1.0.0"` in 2.2) |
 | `api.mod` | `{ id, name, version }` of your mod |
 | `api.host` | `{ playerName, gameVersion }` when started by the launcher, else `null` |
 | `api.log(...)`, `api.warn(...)` | Console output, prefixed with your mod id |
@@ -310,11 +311,14 @@ The module is loaded with `import()` from the mod's folder, so it can import its
 | `api.recipes.fuelTime(item)` *(1.4)* | How many seconds the item burns in a furnace, or 0 |
 | `api.crops.register(key, def)` *(1.3)* | Same fields as content.json crops; returns the first stage's id |
 | `api.achievements.register(key, def)` *(1.3)* | Same fields as content.json achievements; returns `"mod:key"` |
-| `api.achievements.grant(key)`, `api.achievements.has(key)` *(1.3)* | Earn one, or ask if it is earned ([below](#apiachievements-13)) |
+| `api.achievements.grant(key)`, `api.achievements.has(key)` *(1.3)* | Earn one, or ask if it is earned ([below](#apiachievements-13)). *(2.0)* Use `player.achievements.grant(key)` instead: whose achievement it is matters online |
 | `api.worldgen.addOre(ore)` | Same shape as content.json ores |
 | `api.biomes` *(1.3)* | The biomes ([below](#apibiomes-13)) |
 | `api.keys.register(name, defaultKey, fn)` *(1.4)* | A key the player can rebind ([below](#apikeys-14)) |
-| `api.events.on(event, fn)` | Subscribe to a game event (below) |
+| `api.events.on(event, fn)` | Subscribe to a game event (below). *(2.0)* Only the events of the side it runs on |
+| `api.side` *(2.0)* | `'server'` or `'client'`: the side this run of `init` is for ([below](#mod-api-20-two-sides)) |
+| `api.players` *(2.0)* | The players in the world, on the server side ([below](#players-20)) |
+| `api.net` *(2.0)* | Messages between your mod's two sides ([below](#messages-between-the-sides-20)) |
 
 Names that point to things registered later in the same mod (for example a block that drops an item defined further down) are resolved after `init` finishes, so order within a mod doesn't matter. Things from *other* mods must come from a dependency, which loads first.
 
@@ -344,24 +348,34 @@ export default function init(api) {
 | --- | --- | --- |
 | `ready` | `{}` | The world has loaded |
 | `tick` | `{ dt }` | Every frame while playing (not paused); `dt` in seconds |
-| `blockBroken` | `{ x, y, z, id, by }` | The player broke a block. *(1.4)* Also a mod's script, when it asks to send events ([below](#events-from-scripts-14)); `by` is that mod's id, or `null` for the player |
-| `blockPlaced` | `{ x, y, z, id, by }` | The player placed a block, or poured a bucket (`id` is the fluid). `by` *(1.4)* as for `blockBroken` |
-| `useItem` *(1.1)* | `{ item, count, hit, preventDefault, defaultPrevented }` | The player pressed right-click. `item` is the held id or `null`; `hit` is `{ x, y, z, id, normal }` for the block looked at, or `null`. Call `preventDefault()` to stop the normal place/eat for this click. `defaultPrevented` *(1.4)* is `true` once an earlier listener called it |
+| `blockBroken` | `{ x, y, z, id, by, player }` | The player broke a block. *(2.0)* `player` is [who did it](#players-20), or `null` for a mod's script. *(1.4)* Also a mod's script, when it asks to send events ([below](#events-from-scripts-14)); `by` is that mod's id, or `null` for the player |
+| `blockPlaced` | `{ x, y, z, id, by, player }` | The player placed a block, or poured a bucket (`id` is the fluid). `by` *(1.4)* as for `blockBroken` |
+| `useItem` *(1.1)* | `{ item, count, hit, preventDefault, defaultPrevented, player }` | The player pressed right-click. `item` is the held id or `null`; `hit` is `{ x, y, z, id, normal }` for the block looked at, or `null`. Call `preventDefault()` to stop the normal place/eat for this click. `defaultPrevented` *(1.4)* is `true` once an earlier listener called it |
 | `chunkGenerated` *(1.1)* | see [World generation](#world-generation-11) | A new chunk is being decorated |
-| `craft` *(1.3)* | `{ id, count }` | The player took a crafting result (from the grid, or straight from the recipe book), and it has reached the cursor or the inventory |
-| `smelt` *(1.3)* | `{ id, count }` | The player took items out of a furnace's output, and they have reached the cursor or the inventory |
-| `bucketFilled` *(1.3)* | `{ x, y, z, id, item }` | The player scooped a fluid with a bucket. `id` is the fluid's block, `item` the filled bucket |
-| `armorChanged` *(1.4)* | `{ helmet, chestplate, leggings, boots }`, as [`api.player.armor()`](#apiplayer) | The pieces the player wears changed: put on, taken off, or worn out |
+| `craft` *(1.3)* | `{ id, count, player }` | The player took a crafting result (from the grid, or straight from the recipe book), and it has reached the cursor or the inventory |
+| `smelt` *(1.3)* | `{ id, count, player }` | The player took items out of a furnace's output, and they have reached the cursor or the inventory |
+| `bucketFilled` *(1.3)* | `{ x, y, z, id, item, player }` | The player scooped a fluid with a bucket. `id` is the fluid's block, `item` the filled bucket |
+| `armorChanged` *(1.4)* | `{ helmet, chestplate, leggings, boots, player }`, as [`api.player.armor()`](#apiplayer) | The pieces the player wears changed: put on, taken off, or worn out |
+| `playerJoined` *(2.0)* | `{ player }` | A player came into the world (in single-player: you, once the world is ready) |
+| `playerLeft` *(2.0)* | `{ player }` | A player left a server. Their handle stops working right after |
 
-`craft` and `smelt` fire when the player takes the result, not when it appears, and only once the items have reached the player: in a handler, `api.player.count(id)` already includes a result shift-clicked into the inventory, and items the handler gives cannot take the result's place. One event is sent per take, with the count taken. All events are sent in every game mode. Listeners are called last-registered first, so a mod hears a `useItem` before the mods it depends on. A handler that throws is disabled, and an error is logged.
+*(2.0)* The client side hears only `ready`, `tick` and `chunkGenerated`; every other event comes from the game's rules, so it is sent on the server side. Listening for one on the wrong side throws `<mod id>: events.on: "<event>" is not sent on the <side> side`. Every server event that a player caused carries `player`.
+
+*(2.0)* Register `chunkGenerated` on both sides with the same code, outside any `api.side` check. Terrain is not sent over the network: on a server, every player's game makes the terrain it shows and runs its own `chunkGenerated`, and the server does the same for its copy. A decoration added on one side only is on the server but not on players' screens (or the other way round). In single-player only one side hears it, so the mistake does not show there.
+
+A handler may be `async`. If it throws, or its promise fails, it is disabled and the error is reported (on a server, in the server's log); the game and the other mods carry on. On a server, an error from a mod's timer or promise is reported the same way, without stopping the server.
+
+`craft` and `smelt` fire when the player takes the result, not when it appears, and only once the items have reached the player: in a handler, `player.count(id)` already includes a result shift-clicked into the inventory, and items the handler gives cannot take the result's place. One event is sent per take, with the count taken. All events are sent in every game mode. Listeners are called last-registered first, so a mod hears a `useItem` before the mods it depends on. A handler that throws is disabled, and an error is logged.
+
+These run on the server side:
 
 ```js
 api.events.on('craft', ({ id, count }) => {
   if (id === api.id('my_mod:chalk_slab')) api.log(`Made ${count} slabs`);
 });
 api.events.on('smelt', ({ id, count }) => api.log(`Took ${count} of ${api.world.nameOf(id)} from a furnace`));
-api.events.on('bucketFilled', ({ x, y, z, item }) => {
-  if (item === api.id('LAVA_BUCKET')) api.ui.toast(`Careful! Lava scooped at ${x} ${y} ${z}`);
+api.events.on('bucketFilled', ({ x, y, z, item, player }) => {
+  if (item === api.id('LAVA_BUCKET')) player.toast(`Careful! Lava scooped at ${x} ${y} ${z}`);
 });
 ```
 
@@ -379,6 +393,109 @@ For example `my_mod: recipes[1].key.Q: Unknown block/item "nope"` or `my_mod: cr
 A mod that fails is removed whole: everything it had registered (blocks, items, recipes, smelting, fuels, ores, crops, achievements and event handlers) is taken out again, and the other mods still load. The title screen says how many mods failed and names them. If `init` throws, the same happens. Its `api` then stops working: anything that registers or listens (`blocks.register`, `items.register`, `crops.register`, `recipes.add`, `addSmelting`, `addFuel`, `worldgen.addOre`, `achievements.register`, `achievements.grant`, `events.on`), called from a timer the mod started for example, throws `<mod id>: this mod failed to load`.
 
 Run `bhmod validate` before you pack: it finds most of these mistakes without starting the game.
+
+## Mod API 2.0: two sides
+
+Game 2.6 brings multiplayer. One computer runs the world (a server, or Invite friends in a single-player world) and each player's game shows it. So a mod's script runs in two places:
+
+- the **server side**: the game's rules. It owns the world, the blocks, containers, block memory, storage and every player. It hears what players do (`blockBroken`, `useItem`, `craft` and the rest), each with the `player` who did it.
+- the **client side**: one player's own game. It owns that player's screen: the HUD panel, keys, toasts and sounds. It can read the world it draws and its own player, but it changes nothing in the world.
+
+The game calls your `init` once for each side, with an `api` for that side; `api.side` says which (`'server'` or `'client'`). In single-player both run in the same game, server first. On a server the server side runs on the server's computer and the client side in each player's game. Write a mod so it works either way: put each thing on its side, and let the two sides talk with [messages](#messages-between-the-sides-20).
+
+```js
+export default function init(api) {
+  // Registering runs on both sides: they must agree on every block and item.
+  const press = api.blocks.register('press', { name: 'Press', texture: '#7a6a5a' });
+
+  if (api.side === 'server') {
+    api.events.on('blockPlaced', ({ id, player }) => {
+      if (id !== press) return;
+      const total = api.storage.get('presses', 0) + 1;
+      api.storage.set('presses', total);
+      if (player) api.net.send(player, 'placed', { total });
+    });
+  } else {
+    api.net.on('placed', ({ total }) => api.ui.toast(`Presses in this world: ${total}`));
+  }
+}
+```
+
+`content.json` and the registering calls (`blocks.register`, `items.register`, `recipes.add` and the other adders, `worldgen.addOre`, `crops.register`, `achievements.register`) can be called on both sides. In single-player the second side gets the first side's ids back, so nothing is added twice. On a server, the server sends its id table to each player before the world loads, so every player uses the server's ids.
+
+### What works where *(2.0)*
+
+| | Server side | Client side |
+| --- | --- | --- |
+| Registering (content, blocks, items, recipes, ores, crops, achievements) | yes | yes |
+| `api.id`, `isBlock`, `vanilla`, `blocks.info`, `blocks.drops`, `items.info`, `recipes.smeltResult`, `fuelTime`, `biomes`, `world.height` and other lookups | yes | yes |
+| `world.getBlock`, `world.biome`, `world.light`, `world.nameOf`, `world.getTime` (reading the world) | yes | yes (the world as this player sees it) |
+| `world.setBlock`, `breakBlock`, `placeBlock`, `container`, `dropItem`, `setTime` | yes | no |
+| `blocks.memory`, `storage.get`, `storage.set` | yes | no |
+| `players.list`, `players.byName` | yes | no |
+| `api.player` | no: use the event's `player` or `api.players` | yes, reading only: `position`, `eye`, `look`, `raycast`, `stats`, `heldItem`, `count`, `armor` |
+| `ui.toast`, `ui.sound`, `ui.panel`, `keys.register` | no: use `player.toast` and `player.sound` | yes |
+| `net.on`, `net.send` | yes | yes |
+| `net.sendAll` | yes | no |
+| Events | all of them | `ready`, `tick`, `chunkGenerated` |
+| `chunkGenerated` | **register it on both sides, with the same code** (outside any `api.side` check) | |
+
+A member used on the wrong side throws `<mod id>: <member> works only on the <side> side`, so the mistake shows the first time it runs. `api.achievements.grant` and `has` throw on both sides in 2.0: use the player's (`player.achievements.grant(key)`).
+
+### Players *(2.0)*
+
+On the server side a player is a **handle**: an object for one player, the same object every time for as long as they are in the world. Events carry the player who caused them as `player`; `api.players.list()` gives everyone in the world now, and `api.players.byName(name)` one of them, or `null`.
+
+| Member | Description |
+| --- | --- |
+| `id`, `name` | Who it is. `name` is the name they play under on this server |
+| `online` | `true` while they are in the world |
+| `position()`, `eye()`, `look()`, `raycast(reach)`, `stats()`, `heldItem()`, `count(item)`, `armor()` | As `api.player` in 1.4 ([above](#apiplayer)) |
+| `teleport(x, y, z)`, `heal(n)`, `feed(food, saturation)`, `damage(n, { cause })`, `give(item, n)`, `take(item, n)`, `wearTool(n)` | As `api.player` in 1.4 |
+| `toast(text)`, `sound(name, [x, y, z]?)` | A message or a sound for this player only |
+| `achievements.grant(key)`, `achievements.has(key)` | This player's achievements, as `api.achievements` in 1.3 |
+
+Once a player has left, every member of their handle except `id`, `name` and `online` throws `<mod id>: player <name> is not online`. Keep handles only while you need them; `playerLeft` tells you when to let one go. Toasts and sounds meant for everyone go to each handle in `api.players.list()`.
+
+### Messages between the sides *(2.0)*
+
+`api.net` sends a message from one side of your mod to the other. A message has a name and data: any JSON value (numbers, text, `true`/`false`, `null`, arrays and plain objects) that is at most 4,096 characters as JSON.
+
+| Side | Member | Description |
+| --- | --- | --- |
+| Client | `net.send(name, data)` | To the server side |
+| Client | `net.on(name, fn(data))` | A message from the server side |
+| Server | `net.send(player, name, data)` | To that player's client side |
+| Server | `net.sendAll(name, data)` | To every player's client side |
+| Server | `net.on(name, fn(data, player))` | A message from a player's client side; `player` is their handle |
+
+Messages go only to your own mod, and arrive in the order they were sent. In single-player they arrive a moment later (after the code that sent them has finished), as they would online. Data that is not JSON, or too long, throws when sent. A message nobody listens for is dropped.
+
+The server side should check every message: on a server it comes from another player's game. Check the data's shape, and that the player may do what it asks (for example, that they are near the block they ask about).
+
+### Mods on servers *(2.0)*
+
+A player can join a server only with the same mods as the server, at the same versions. The game says what differs ("This server runs different mods. It needs Tinker Bench 1.0.0."). A mod that failed to load on the server is named with its reason ("Tinker Bench did not load on the server (…)"), and the server's log has the whole error. The `environment` field in `blockhaven.mod.json` changes that per mod:
+
+| `environment` | Runs | On a server |
+| --- | --- | --- |
+| `both` (default) | Both sides | Every player needs it, at the server's version |
+| `server` | Only on the server side | Players don't need it |
+| `client` | Only on the client side | A player may have it or not (the same version as the server's if the server has it too). A player may join with a `client` mod the server lacks only if the server allows client mods |
+
+A `server` or `client` mod can't add content (blocks, items, recipes, ores, crops or achievements): the side without it would not know them. `bhmod validate` warns about it. Such a mod uses the game's content and other mods' content.
+
+### Mod data *(2.0)*
+
+`api.storage` and block memory are kept in the world itself, so they travel with the world: copied to a server, or shared with Invite friends. A world from game 2.5 keeps what its mods had stored: the first time 2.6 opens it, the game moves the stored values into the world.
+
+A world also keeps its own table of block and item ids, and a server uses it. In single-player the installation's ids are used, as its mods load before the world is picked; the world's table fills in what the installation doesn't know. If a world from another installation or from a server numbers a mod's blocks differently, the game says so when the world opens ("This world numbers some blocks of tinker_bench differently"), and those blocks may look like others there.
+
+### Things that differ on a server *(2.0)*
+
+- A server has no screen: `fetch` of your mod's own files (`api.resolveUrl`) works on the client side only. Put data the server side needs in `content.json` or in your script.
+- On a server, `tick` on the server side comes 20 times a second, not once per frame. Use `dt`.
+- The client side's world is a copy: it shows what the server sends. Changes reach it a moment after they happen on the server.
 
 ## Mod API 1.1: the running game
 
@@ -404,6 +521,8 @@ These need a loaded world: call them from `ready` or any later event. Before tha
 | `height` *(1.3)* | How tall every world is: 512. Known before a world loads |
 | `seaLevel` *(1.3)* | The loaded world's sea level: 192 in Standard worlds; other world types can differ |
 | `nameOf(id)` | `"STONE"`, `"mod:key"` or `null`. Each form of a slab, stairs, door or furnace has its own name ([see below](#differences-in-game-25)) |
+
+On the client side *(2.0)*:
 
 ```js
 api.events.on('ready', () => {
@@ -433,12 +552,14 @@ for (const key of api.biomes.keys) {
 
 ### `api.player`
 
+*(2.0)* On the client side `api.player` is you, and only the members that read work (`position`, `eye`, `look`, `raycast`, `stats`, `heldItem`, `count`, `armor`). On the server side every member is on each [player handle](#players-20) instead.
+
 | Member | Description |
 | --- | --- |
 | `position()`, `eye()`, `look()` | Feet position, eye position, unit look vector |
 | `teleport(x, y, z)` | Move the player (feet position); velocity and fall damage are reset |
 | `raycast(reach = 5)` | Block looked at within `reach` (max 64): `{ x, y, z, id, normal }` or `null` |
-| `stats()` | `{ health, hunger, saturation, air, mode, onGround, sneaking, velocity }` |
+| `stats()` | `{ health, hunger, saturation, air, mode, onGround, sneaking, velocity }`. *(2.0)* On a server a handle's `sneaking` follows the player's game (a fraction of a second behind), and a `teleport` is kept even if the player was moving when it happened |
 | `heal(n)`, `feed(food, saturation)`, `damage(n)` | Change health and hunger. *(1.4)* `damage(n, { cause })` with `cause` one of `'mob'`, `'fall'`, `'lava'` or `'cactus'` lets worn armor soften the hit and wear, as the game's own hits of that kind do. Without a cause, armor plays no part. Like other hits, it does nothing during the moment of protection after the player was last hurt |
 | `armor()` *(1.4)* | What the player wears: `{ helmet, chestplate, leggings, boots }`, each `{ id, count, durability }` (durability left, or `null` for a piece that does not wear) or `null` |
 | `heldItem()` | `{ id, count, slot }` of the selected hotbar stack, or `null` |
@@ -472,11 +593,14 @@ The 1.4 fields of `api.blocks.info`, for the game's blocks and every mod's:
 
 `key` is your mod's key (`"pearl_diver"`) or its full name (`"my_mod:pearl_diver"`). A mod can only grant and ask about its own achievements. `grant` and `has` need a loaded world.
 
+*(2.0)* Achievements belong to a player, so `grant` and `has` are on each [player handle](#players-20) (`player.achievements.grant(key)`) on the server side; `api.achievements.grant` and `has` throw. Each player earns their own.
+
 ```js
 export default function init(api) {
   api.achievements.register('pearl_diver', { name: 'Pearl Diver', hint: 'Smelt a Pearl.' });
-  api.events.on('smelt', ({ id }) => {
-    if (id === api.id('my_mod:pearl') && !api.achievements.has('pearl_diver')) api.achievements.grant('pearl_diver');
+  if (api.side !== 'server') return;
+  api.events.on('smelt', ({ id, player }) => {
+    if (id === api.id('my_mod:pearl') && !player.achievements.has('pearl_diver')) player.achievements.grant('pearl_diver');
   });
 }
 ```
@@ -488,7 +612,7 @@ export default function init(api) {
 | `api.ui.toast(text)` | Short message above the hotbar |
 | `api.ui.sound(name, [x, y, z]?)` | `place`, `break`, `swing`, `hit`, `eat`, `burp`, `splash`, `thunder` or `hurt` |
 | `api.ui.panel({ corner, width, height })` *(1.4)* | A small canvas on the HUD ([below](#apiuipanel-14)) |
-| `api.storage.get(key, fallback)`, `api.storage.set(key, value)` | Small JSON values kept per world and per mod (in local storage) |
+| `api.storage.get(key, fallback)`, `api.storage.set(key, value)` | Small JSON values kept per world and per mod. *(2.0)* Server side only; kept in the world itself, so they travel with it to a server |
 
 ### World generation (1.1)
 
@@ -518,15 +642,18 @@ api.events.on('chunkGenerated', (c) => {
 ```js
 export default function init(api) {
   const SCROLL = api.id('my_mod:home_scroll');
+  if (api.side !== 'server') return; // 2.0: right-clicks are heard on the server side
   api.events.on('useItem', (e) => {
     if (e.item !== SCROLL) return;
     e.preventDefault();
-    const home = api.storage.get('home');
-    if (api.player.stats().sneaking || !home) {
-      api.storage.set('home', api.player.position());
-      api.ui.toast('Home set');
-    } else if (api.player.take(SCROLL, 1)) {
-      api.player.teleport(...home);
+    const { player } = e;
+    const key = `home:${player.name}`; // one home per player
+    const home = api.storage.get(key);
+    if (player.stats().sneaking || !home) {
+      api.storage.set(key, player.position());
+      player.toast('Home set');
+    } else if (player.take(SCROLL, 1)) {
+      player.teleport(...home);
     }
   });
 }
@@ -555,7 +682,7 @@ api.events.on('useItem', (e) => {
   const m = api.blocks.memory(e.hit.x, e.hit.y, e.hit.z);
   const clicks = (m.get() ?? 0) + 1;
   m.set(clicks);
-  api.ui.toast(`Clicked ${clicks} times`);
+  e.player.toast(`Clicked ${clicks} times`); // 2.0: on the server side, the player who clicked
 });
 ```
 
@@ -589,7 +716,7 @@ if (out && crate) {
 
 - `face` is the side of the cell the block rests against: `'down'` (the default, on the block below), `'up'`, `'north'`, `'south'`, `'east'` or `'west'`. A pillar lies along that side's axis; a slab placed with `'up'` is a top half.
 - `facing` is the way a player placing it would be looking: `'n'` (default), `'e'`, `'s'` or `'w'`. A furnace's front faces back towards that player.
-- It takes nothing from the inventory; use `api.player.take` for that.
+- It takes nothing from the inventory; use the player's `take` for that.
 - It always sends `blockPlaced`, with `by` your mod's id.
 
 ### Events from scripts *(1.4)*
